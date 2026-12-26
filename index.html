@@ -1795,7 +1795,10 @@
     document.getElementById("clozeScore").textContent = `${state.totalScore} 分`;
     if (state.clozeIsDedicated) {
       // 將題目中的底線（例如 ＿＿＿ 或 ___）轉成可即時填入答案的空白格
-      const formattedQ = qObj.q.replace(/[_＿]+/, `<span class="cloze-blank" id="clozeBlank">？</span>`);
+      // 自動將連續底線（含中間空白）合併為單一填空處，並依正確答案字數顯示提示（例如：？ (3字)）
+      const charCount = correctText.replace(/\s+/g, "").length;
+      const hintText = charCount > 0 ? `？ (${charCount}字)` : "？";
+      const formattedQ = qObj.q.replace(/[_＿]+(?:\s*[_＿]+)*/, `<span class="cloze-blank" id="clozeBlank">${hintText}</span>`);
       const finalQ = formattedQ.includes('id="clozeBlank"')
         ? formattedQ
         : `${qObj.q} <span class="cloze-blank" id="clozeBlank">？</span>`;
