@@ -146,7 +146,7 @@
       gap: 10px;
     }
 
-    input[type="text"], input[type="email"] {
+    input[type="text"], input[type="email"], select {
       width: 100%;
       padding: 10px 12px;
       border: 1.5px solid var(--border);
@@ -157,7 +157,18 @@
       color: var(--ink);
       outline: none;
     }
-    input:focus { border-color: var(--jade); }
+    input:focus, select:focus { border-color: var(--jade); }
+
+    .student-preview {
+      margin-top: 6px;
+      padding: 8px 12px;
+      border-radius: 6px;
+      background: #e9f2f2;
+      color: var(--jade);
+      font-size: 13px;
+      font-weight: 700;
+      display: none;
+    }
 
     .topic-header {
       display: flex;
@@ -255,8 +266,12 @@
       text-align: center;
       margin-bottom: 10px;
     }
+    .hud-4 {
+      grid-template-columns: repeat(4, 1fr);
+    }
     .hud-label { font-size: 11px; color: var(--ink-light); }
-    .hud-val { font-size: 15px; font-weight: 900; color: var(--ink); }
+    .hud-val { font-size: 14px; font-weight: 900; color: var(--ink); }
+    .hearts { letter-spacing: 1px; font-size: 13px; }
 
     .timer-wrap {
       width: 100%;
@@ -440,6 +455,7 @@
     @media (max-width: 520px) {
       .mode-grid { grid-template-columns: 1fr; }
       .flip-grid { grid-template-columns: repeat(2, 1fr); }
+      .hud-4 { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
 </head>
@@ -455,7 +471,7 @@
   </div>
 
   <h1 class="title">詩詞語譯・墨林科舉</h1>
-  <p class="subtitle">雲端動態題庫・多元題型・自動登分版</p>
+  <p class="subtitle">雲端動態題庫・多元題型・生命值挑戰・自動登分版</p>
 
   <!-- 1. 主目錄 / 登入頁 -->
   <div id="startScreen" class="screen active">
@@ -472,23 +488,37 @@
 
     <!-- 學生登記表單 -->
     <div id="loginForm">
-      <div class="form-group">
-        <label for="studentEmail">學校電郵 *（系統會自動記住，免重複輸入）</label>
-        <input type="email" id="studentEmail" placeholder="例如：s12345@school.edu.hk">
-      </div>
-      <div class="form-row">
+      <!-- 雲端名單下拉選單（當 Google Sheet 有 Students 分頁時自動啟用） -->
+      <div id="studentDropdownWrap" style="display:none;">
         <div class="form-group">
-          <label for="className">班別 *</label>
-          <input type="text" id="className" placeholder="例如：5A" maxlength="10">
-        </div>
-        <div class="form-group">
-          <label for="studentId">學號 *</label>
-          <input type="text" id="studentId" placeholder="例如：12" maxlength="10">
+          <label for="studentSelect">選擇學校電郵 *（自動帶入班別、學號及姓名）</label>
+          <select id="studentSelect" onchange="onSelectStudent()">
+            <option value="">-- 請選擇你的學校電郵 --</option>
+          </select>
+          <div id="studentPreview" class="student-preview"></div>
         </div>
       </div>
-      <div class="form-group">
-        <label for="studentName">姓名 *</label>
-        <input type="text" id="studentName" placeholder="請輸入真實姓名" maxlength="20">
+
+      <!-- 手動輸入備用區（未連線 Students 分頁時顯示） -->
+      <div id="manualLoginWrap">
+        <div class="form-group">
+          <label for="studentEmail">學校電郵 *（系統會自動記住，免重複輸入）</label>
+          <input type="email" id="studentEmail" placeholder="例如：s12345@school.edu.hk">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="className">班別 *</label>
+            <input type="text" id="className" placeholder="例如：5A" maxlength="10">
+          </div>
+          <div class="form-group">
+            <label for="studentId">學號 *</label>
+            <input type="text" id="studentId" placeholder="例如：12" maxlength="10">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="studentName">姓名 *</label>
+          <input type="text" id="studentName" placeholder="請輸入真實姓名" maxlength="20">
+        </div>
       </div>
     </div>
 
@@ -513,12 +543,12 @@
       <div class="mode-card" data-mode="match" onclick="selectMode('match')">
         <div class="icon">🔗</div>
         <div class="m-title">字詞配對</div>
-        <div class="m-desc">點擊連線・限時消除</div>
+        <div class="m-desc">5條生命值・防亂猜</div>
       </div>
       <div class="mode-card" data-mode="flip" onclick="selectMode('flip')">
         <div class="icon">🂠</div>
         <div class="m-title">水墨翻牌</div>
-        <div class="m-desc">記憶配對・雙倍樂趣</div>
+        <div class="m-desc">5條生命值・記憶配對</div>
       </div>
     </div>
 
@@ -542,7 +572,7 @@
       <div><div class="hud-label">累計總分</div><div class="hud-val" id="hudScore">0 分</div></div>
     </div>
     <div class="timer-wrap"><div class="timer-bar" id="timerBar"></div></div>
-    <div class="timer-text" id="timerText">剩餘 10 秒</div>
+    <div class="timer-text" id="timerText">剩餘 25 秒</div>
     <div class="question-card" id="questionText">題目載入中...</div>
     <div class="options-grid" id="optionsGrid"></div>
     <div class="feedback-bar" id="feedbackBar"></div>
@@ -550,12 +580,13 @@
 
   <!-- 3. 字詞配對畫面 -->
   <div id="matchScreen" class="screen">
-    <div class="hud">
-      <div><div class="hud-label">模式</div><div class="hud-val">字詞配對</div></div>
-      <div><div class="hud-label">已完成</div><div class="hud-val" id="matchProgress">0 / 6</div></div>
+    <div class="hud hud-4">
+      <div><div class="hud-label">關卡進度</div><div class="hud-val" id="matchProgress">第一關 (0/6)</div></div>
+      <div><div class="hud-label">生命值</div><div class="hud-val hearts" id="matchLives">❤️❤️❤️❤️❤️</div></div>
       <div><div class="hud-label">得分</div><div class="hud-val" id="matchScore">0 分</div></div>
+      <div><div class="hud-label">剩餘機會</div><div class="hud-val" id="matchLivesNum">5 次</div></div>
     </div>
-    <p style="text-align:center; font-size:13px; color:var(--ink-light); margin-bottom:8px;">先點擊左方「詩句字詞」，再點擊右方對應的「語譯」</p>
+    <p style="text-align:center; font-size:13px; color:var(--ink-light); margin-bottom:8px;">先點擊左方「詩句字詞」，再點擊右方對應的「語譯」（每關 5 次失誤機會，用完即結束登分）</p>
     <div class="match-board">
       <div class="match-col" id="matchLeft"></div>
       <div class="match-col" id="matchRight"></div>
@@ -565,12 +596,13 @@
 
   <!-- 4. 水墨翻牌畫面 -->
   <div id="flipScreen" class="screen">
-    <div class="hud">
-      <div><div class="hud-label">模式</div><div class="hud-val">水墨翻牌</div></div>
-      <div><div class="hud-label">配對成功</div><div class="hud-val" id="flipProgress">0 / 4</div></div>
+    <div class="hud hud-4">
+      <div><div class="hud-label">關卡進度</div><div class="hud-val" id="flipProgress">第一關 (0/3)</div></div>
+      <div><div class="hud-label">生命值</div><div class="hud-val hearts" id="flipLives">❤️❤️❤️❤️❤️</div></div>
+      <div><div class="hud-label">得分</div><div class="hud-val" id="flipScore">0 分</div></div>
       <div><div class="hud-label">翻牌步數</div><div class="hud-val" id="flipMoves">0 步</div></div>
     </div>
-    <p style="text-align:center; font-size:13px; color:var(--ink-light); margin-bottom:8px;">翻開兩張牌，將「字詞」與對應「語譯」配成一對！</p>
+    <p style="text-align:center; font-size:13px; color:var(--ink-light); margin-bottom:8px;">翻開兩張牌配成一對！（每關 5 次失誤機會，用完即結束登分）</p>
     <div class="flip-grid" id="flipGrid"></div>
     <div class="feedback-bar" id="flipFeedback"></div>
     <button class="btn btn-outline" id="flipCoverBtn" onclick="coverMismatchedCards()" style="display:none; margin-top:10px;">按一下立即蓋回牌面</button>
@@ -617,14 +649,15 @@
 
 <script>
   // ====== 【重要設定區】 ======
-  // 1. 你的「題庫 Google Sheet」doGet Web App 網址（留空時自動使用下方內建示範題庫供試玩）
+  // 1. 你的「題庫 Google Sheet」doGet Web App 網址（請填入你原本部署好的網址）
   const QUESTION_API_URL = "https://script.google.com/macros/s/AKfycbwRV7wajuVa24lNmgThZkgD2QlVmyElAS4dhqSL2Qz7NWYvyLmEmmwCgi25A1UmwYRR/exec";
 
   // 2. 你的「成績紀錄表」doPost Web App 網址（已嵌入）
   const SCORE_API_URL = "https://script.google.com/macros/s/AKfycbyRaa-EgT2ejVTAuxGEyVoFsZg7Ly2-lzkF5uKlHSB2CkgK_C0zY0j9FTTduNBBucbL7w/exec";
   // ===========================
 
-  // 內建 6 大指定篇章精選示範題庫（確保未填入 doGet 前也能直接離線試玩）
+  const MAX_LIVES = 5;
+
   const FALLBACK_BANK = {
     "山居秋暝": [
       { term: "「山居秋暝」暝", q: "「山居秋暝」中「暝」字的語譯是什麼？", options: ["清晨時候", "正午時候", "深夜時候", "黃昏時候"], ans: 3 },
@@ -649,43 +682,6 @@
       { term: "「行樂須及春」及", q: "「行樂須及春」中「及」字的語譯是什麼？", options: ["及格", "趕上、趁著", "以及", "達到"], ans: 1 },
       { term: "「我舞影零亂」零", q: "「我舞影零亂」中「零」字的語譯是什麼？", options: ["零碎、散亂", "零星", "零落", "數字零"], ans: 0 },
       { term: "「相期邈雲漢」漢", q: "「相期邈雲漢」中「漢」字的語譯是什麼？", options: ["男子漢", "漢朝", "銀河", "漢水"], ans: 2 }
-    ],
-    "登樓": [
-      { term: "「傷客心」傷", q: "「花近高樓傷客心」中「傷」字的語譯是什麼？", options: ["使…感傷", "受傷", "傷害", "傷口"], ans: 0 },
-      { term: "「萬方多難」難", q: "「萬方多難此登臨」中「難」字的語譯是什麼？", options: ["困難", "災難、禍亂", "責難", "難道"], ans: 1 },
-      { term: "「此登臨」臨", q: "「萬方多難此登臨」中「臨」字的語譯是什麼？", options: ["臨時", "臨摹", "居高俯視", "光臨"], ans: 2 },
-      { term: "「終不改」終", q: "「北極朝廷終不改」中「終」字的語譯是什麼？", options: ["終究、始終", "死亡", "結束", "最後"], ans: 0 },
-      { term: "「莫相侵」莫", q: "「西山寇盜莫相侵」中「莫」字的語譯是什麼？", options: ["沒有", "不要、切勿", "莫非", "莫名"], ans: 1 },
-      { term: "「可憐後主」憐", q: "「可憐後主還祠廟」中「憐」字的語譯是什麼？", options: ["可歎、可悲", "愛憐", "憐愛", "可愛"], ans: 0 },
-      { term: "「還祠廟」還", q: "「可憐後主還祠廟」中「還」字的語譯是什麼？", options: ["竟然還有", "歸還", "還是", "反覆"], ans: 0 },
-      { term: "「日暮聊為」聊", q: "「日暮聊為梁甫吟」中「聊」字的語譯是什麼？", options: ["姑且、暫且", "聊天", "無聊", "隨便"], ans: 0 }
-    ],
-    "聲聲慢": [
-      { term: "「乍煖還寒」乍", q: "「乍煖還寒時候」中「乍」字的語譯是什麼？", options: ["突然、剛剛", "詐騙", "炸開", "詐稱"], ans: 0 },
-      { term: "「乍煖還寒」還", q: "「乍煖還寒時候」中「還」字的語譯是什麼？", options: ["歸還", "又、卻又", "仍然", "旋轉"], ans: 1 },
-      { term: "「最難將息」將", q: "「最難將息」中「將」字的語譯是什麼？", options: ["將要", "將軍", "調養", "帶領"], ans: 2 },
-      { term: "「怎敵他」敵", q: "「怎敵他」中「敵」字的語譯是什麼？", options: ["敵人", "抵擋、抗衡", "仇敵", "匹配"], ans: 1 },
-      { term: "「卻是舊時」卻", q: "「卻是舊時相識」中「卻」字的語譯是什麼？", options: ["退卻", "原來、反倒", "推卻", "拒絕"], ans: 1 },
-      { term: "「憔悴損」損", q: "「憔悴損」中「損」字的語譯是什麼？", options: ["損失", "極度枯萎", "損壞", "損害"], ans: 1 },
-      { term: "「有誰堪摘」堪", q: "「如今有誰堪摘」中「堪」字的語譯是什麼？", options: ["不堪", "能夠、可以", "忍受", "堪憂"], ans: 1 },
-      { term: "「這次第」次第", q: "「這次第」中「次第」的語譯是什麼？", options: ["次序", "光景、情形", "等第", "第幾次"], ans: 1 }
-    ],
-    "青玉案．元夕": [
-      { term: "「元夕」元", q: "「元夕」中「元」字的語譯是什麼？", options: ["元朝", "農曆正月十五", "原來", "第一"], ans: 1 },
-      { term: "「東風夜放」放", q: "「東風夜放花千樹」中「放」字的語譯是什麼？", options: ["放棄", "綻放、盛開", "放逐", "放心"], ans: 1 },
-      { term: "「星如雨」星", q: "「更吹落、星如雨」中「星」字的語譯是什麼？", options: ["明星", "煙花", "星期", "火星"], ans: 1 },
-      { term: "「千百度」度", q: "「眾裏尋他千百度」中「度」字的語譯是什麼？", options: ["溫度", "次、回", "度過", "氣度"], ans: 1 },
-      { term: "「驀然迴首」驀然", q: "「驀然迴首」中「驀然」的語譯是什麼？", options: ["沙漠", "突然、忽然", "羨慕", "慢慢地"], ans: 1 },
-      { term: "「燈火闌珊」闌珊", q: "「燈火闌珊處」中「闌珊」的語譯是什麼？", options: ["欄杆", "暗淡、零落", "波瀾", "繁華"], ans: 1 }
-    ],
-    "念奴嬌．赤壁懷古": [
-      { term: "「大江東去」去", q: "「大江東去」中「去」字的語譯是什麼？", options: ["離開", "奔流而去", "過去", "去除"], ans: 1 },
-      { term: "「風流人物」風流", q: "「千古風流人物」中「風流」的語譯是什麼？", options: ["貪戀女色", "傑出有才幹", "隨風飄流", "風雅"], ans: 1 },
-      { term: "「驚濤拍岸」濤", q: "「驚濤拍岸」中「濤」字的語譯是什麼？", options: ["波濤、大浪", "松濤", "濤聲", "水波"], ans: 0 },
-      { term: "「捲起千堆雪」雪", q: "「捲起千堆雪」中「雪」字借喻什麼？", options: ["積雪", "雪白的浪花", "冰雹", "白霧"], ans: 1 },
-      { term: "「羽扇綸巾」綸巾", q: "「羽扇綸巾」中「綸巾」是什麼？", options: ["毛巾", "青絲帶頭巾", "圍巾", "手帕"], ans: 1 },
-      { term: "「早生華髮」華", q: "「早生華髮」中「華」字的語譯是什麼？", options: ["華麗", "通「花」，花白", "中華", "精華"], ans: 1 },
-      { term: "「一尊還酹」酹", q: "「一尊還酹江月」中「酹」字的語譯是什麼？", options: ["連累", "灑酒祭奠", "眼淚", "疲累"], ans: 1 }
     ]
   };
 
@@ -697,20 +693,21 @@
   ];
 
   const MATCH_LEVELS = [
-    { name: "第一關", pairs: 6,  points: 5,  passTitle: "配對童生" },
-    { name: "第二關", pairs: 8,  points: 5,  passTitle: "配對秀才" },
-    { name: "第三關", pairs: 10, points: 5,  passTitle: "配對舉人" },
-    { name: "第四關", pairs: 12, points: 5,  passTitle: "配對狀元" }
+    { name: "第一關", pairs: 6,  points: 5, passTitle: "配對童生" },
+    { name: "第二關", pairs: 8,  points: 5, passTitle: "配對秀才" },
+    { name: "第三關", pairs: 10, points: 5, passTitle: "配對舉人" },
+    { name: "第四關", pairs: 12, points: 5, passTitle: "配對狀元" }
   ];
 
   const FLIP_LEVELS = [
-    { name: "第一關", cards: 6,  pairs: 3, passTitle: "記憶童生" },
-    { name: "第二關", cards: 8,  pairs: 4, passTitle: "記憶秀才" },
-    { name: "第三關", cards: 10, pairs: 5, passTitle: "記憶舉人" },
-    { name: "第四關", cards: 12, pairs: 6, passTitle: "記憶狀元" }
+    { name: "第一關", cards: 6,  pairs: 3, points: 10, passTitle: "記憶童生" },
+    { name: "第二關", cards: 8,  pairs: 4, points: 10, passTitle: "記憶秀才" },
+    { name: "第三關", cards: 10, pairs: 5, points: 10, passTitle: "記憶舉人" },
+    { name: "第四關", cards: 12, pairs: 6, points: 10, passTitle: "記憶狀元" }
   ];
 
   let questionBank = {};
+  let studentList = [];
   let selectedMode = "exam";
   let isMuted = false;
   let audioCtx = null;
@@ -726,9 +723,12 @@
     wrongItems: [], timer: null, answered: false
   };
 
-  // 配對 / 翻牌暫存
-  let matchState = { levelIdx: 0, pairs: [], selectedLeft: null, matchedCount: 0, score: 0, totalScore: 0 };
-  let flipState = { levelIdx: 0, cards: [], flipped: [], matchedPairs: 0, moves: 0, totalPairs: 3, lock: false, mismatchTimer: null, mismatchCountdown: null };
+  let matchState = { levelIdx: 0, pairs: [], selectedLeft: null, matchedCount: 0, lives: MAX_LIVES, locked: false };
+  let flipState = { levelIdx: 0, cards: [], flipped: [], matchedPairs: 0, moves: 0, totalPairs: 3, lives: MAX_LIVES, lock: false, gameOverPending: false, mismatchTimer: null, mismatchCountdown: null };
+
+  function renderHearts(lives) {
+    return "❤️".repeat(Math.max(0, lives)) + "🖤".repeat(Math.max(0, MAX_LIVES - lives));
+  }
 
   function playTone(freq, duration, type = "sine") {
     if (isMuted) return;
@@ -767,7 +767,44 @@
     document.getElementById("homeBtn").style.display = (id === "startScreen") ? "none" : "inline-block";
   }
 
-  // ===== 學生登入記憶 (localStorage) =====
+  // ===== 學生名單下拉選單 & localStorage 記憶 =====
+  function renderStudentDropdown() {
+    const wrap = document.getElementById("studentDropdownWrap");
+    const manual = document.getElementById("manualLoginWrap");
+    const sel = document.getElementById("studentSelect");
+
+    if (studentList && studentList.length > 0) {
+      sel.innerHTML = `<option value="">-- 請選擇你的學校電郵 --</option>`;
+      studentList.forEach((s, idx) => {
+        const opt = document.createElement("option");
+        opt.value = idx;
+        opt.textContent = `${s.email} (${s.className}-${s.studentId} ${s.studentName})`;
+        sel.appendChild(opt);
+      });
+      wrap.style.display = "block";
+      manual.style.display = "none";
+    } else {
+      wrap.style.display = "none";
+      manual.style.display = "block";
+    }
+  }
+
+  function onSelectStudent() {
+    const idx = document.getElementById("studentSelect").value;
+    const preview = document.getElementById("studentPreview");
+    if (idx === "" || !studentList[idx]) {
+      preview.style.display = "none";
+      return;
+    }
+    const s = studentList[idx];
+    document.getElementById("studentEmail").value = s.email;
+    document.getElementById("className").value = s.className;
+    document.getElementById("studentId").value = s.studentId;
+    document.getElementById("studentName").value = s.studentName;
+    preview.textContent = `✅ 已自動帶入：${s.className} (${s.studentId}) ${s.studentName}`;
+    preview.style.display = "block";
+  }
+
   function loadSavedUser() {
     try {
       const raw = localStorage.getItem("ink_game_user");
@@ -790,21 +827,22 @@
     localStorage.removeItem("ink_game_user");
     document.getElementById("savedUserCard").style.display = "none";
     document.getElementById("loginForm").style.display = "block";
+    document.getElementById("studentPreview").style.display = "none";
+    document.getElementById("studentSelect").value = "";
   }
 
   // ===== 篇章多選目錄 =====
   function renderTopicGrid() {
     const grid = document.getElementById("topicGrid");
     grid.innerHTML = "";
-    const topics = Object.keys(questionBank);
-    topics.forEach(t => {
+    Object.keys(questionBank).forEach(t => {
       const label = document.createElement("label");
       label.className = "topic-chip selected";
-      label.innerHTML = `<input type="checkbox" value="${t}" checked> <span>《${t}》(${questionBank[t].length})</span>`;
+      // 若分頁名稱已包含《》，則不重複加上書名號
+      const displayTitle = t.includes("《") ? t : `《${t}》`;
+      label.innerHTML = `<input type="checkbox" value="${t}" checked> <span>${displayTitle} (${questionBank[t].length})</span>`;
       const cb = label.querySelector("input");
-      cb.addEventListener("change", () => {
-        label.classList.toggle("selected", cb.checked);
-      });
+      cb.addEventListener("change", () => label.classList.toggle("selected", cb.checked));
       grid.appendChild(label);
     });
   }
@@ -824,37 +862,44 @@
     if (mode === "exam") {
       rules.innerHTML = `<strong>📜 科舉闖關等級制（滿分 104 分）：</strong><br>・<strong>第一關（童生試）</strong>：8 題｜25 秒/題｜答對 4 題過關｜每題 2 分（16 分）｜稱號「童生」<br>・<strong>第二關（秀才試）</strong>：6 題｜20 秒/題｜答對 4 題過關｜每題 4 分（24 分）｜稱號「秀才」<br>・<strong>第三關（舉人試）</strong>：4 題｜18 秒/題｜答對 3 題過關｜每題 8 分（32 分）｜稱號「舉人」<br>・<strong>第四關（殿試）</strong>：2 題｜15 秒/題｜答對 2 題封<strong>狀元</strong>｜每題 16 分（32 分）`;
     } else if (mode === "match") {
-      rules.innerHTML = `<strong>🔗 字詞配對挑戰（4 個等級，每對 +5 分）：</strong><br>・<strong>第一關</strong>：6 個配對｜稱號「配對童生」<br>・<strong>第二關</strong>：8 個配對｜稱號「配對秀才」<br>・<strong>第三關</strong>：10 個配對｜稱號「配對舉人」<br>・<strong>第四關</strong>：12 個配對｜稱號「配對狀元」`;
+      rules.innerHTML = `<strong>🔗 字詞配對挑戰（每對 +5 分｜每關 5 條生命值）：</strong><br>・<strong>第一關</strong>：6 個配對｜稱號「配對童生」<br>・<strong>第二關</strong>：8 個配對｜稱號「配對秀才」<br>・<strong>第三關</strong>：10 個配對｜稱號「配對舉人」<br>・<strong>第四關</strong>：12 個配對｜稱號「配對狀元」<br>・每關有 <strong>5 次失誤機會（❤️❤️❤️❤️❤️）</strong>，用完立即結束挑戰並自動登分。`;
     } else {
-      rules.innerHTML = `<strong>🂠 水墨翻牌記憶（4 個等級）：</strong><br>・<strong>第一關</strong>：6 張牌（3 對）｜稱號「記憶童生」<br>・<strong>第二關</strong>：8 張牌（4 對）｜稱號「記憶秀才」<br>・<strong>第三關</strong>：10 張牌（5 對）｜稱號「記憶舉人」<br>・<strong>第四關</strong>：12 張牌（6 對）｜稱號「記憶狀元」<br>・翻錯第二張牌時，保留 <strong>20 秒</strong> 閱讀時間，或<strong>按一下</strong>立即蓋回牌面。`;
+      rules.innerHTML = `<strong>🂠 水墨翻牌記憶（每對 +10 分｜每關 5 條生命值）：</strong><br>・<strong>第一關</strong>：6 張牌（3 對）｜稱號「記憶童生」<br>・<strong>第二關</strong>：8 張牌（4 對）｜稱號「記憶秀才」<br>・<strong>第三關</strong>：10 張牌（5 對）｜稱號「記憶舉人」<br>・<strong>第四關</strong>：12 張牌（6 對）｜稱號「記憶狀元」<br>・每關有 <strong>5 次失誤機會（❤️❤️❤️❤️❤️）</strong>，用完立即結束並自動登分。<br>・翻錯第二張牌時，保留 <strong>20 秒</strong> 閱讀時間，或<strong>按一下</strong>立即蓋回牌面。`;
     }
   }
 
-  // ===== 動態讀取 Google Sheet（支援多分頁） =====
+  // ===== 動態讀取 Google Sheet（支援題庫與 Students 名單） =====
   async function loadQuestionsFromSheet() {
     const statusEl = document.getElementById("loadStatus");
     if (!QUESTION_API_URL) {
       questionBank = FALLBACK_BANK;
+      studentList = [];
       renderTopicGrid();
-      statusEl.textContent = "💡 目前使用內建 6 篇示範題庫（填妥 QUESTION_API_URL 即可自動讀取 Google Sheet 所有分頁）";
+      renderStudentDropdown();
+      statusEl.textContent = "💡 目前使用內建示範題庫（填妥 QUESTION_API_URL 即可同步雲端題庫與學生電郵選單）";
       return;
     }
 
-    statusEl.textContent = "⏳ 正在從 Google Sheet 讀取所有分頁題庫...";
+    statusEl.textContent = "⏳ 正在從 Google Sheet 讀取題庫與學生名單...";
     try {
       const res = await fetch(QUESTION_API_URL);
       const data = await res.json();
       if (data.status === "ok" && data.bank && Object.keys(data.bank).length > 0) {
         questionBank = data.bank;
+        studentList = Array.isArray(data.students) ? data.students : [];
         renderTopicGrid();
+        renderStudentDropdown();
         const count = Object.values(questionBank).reduce((s, arr) => s + arr.length, 0);
-        statusEl.textContent = `✅ 已同步雲端題庫：共 ${Object.keys(questionBank).length} 個篇章分頁，${count} 題`;
+        const sMsg = studentList.length > 0 ? `｜已載入 ${studentList.length} 位學生電郵名單` : "";
+        statusEl.textContent = `✅ 已同步雲端題庫：共 ${Object.keys(questionBank).length} 個篇章分頁，${count} 題${sMsg}`;
       } else {
         throw new Error("回傳格式無效");
       }
     } catch (e) {
       questionBank = FALLBACK_BANK;
+      studentList = [];
       renderTopicGrid();
+      renderStudentDropdown();
       statusEl.textContent = "⚠️ 雲端題庫讀取失敗，已切換回內建示範題庫。";
     }
   }
@@ -867,7 +912,7 @@
     const studentName = document.getElementById("studentName").value.trim();
 
     if (!email || !email.includes("@") || !className || !studentId || !studentName) {
-      alert("請先填寫正確的學校電郵、班別、學號及姓名！");
+      alert(studentList.length > 0 ? "請先從下拉選單選擇你的學校電郵！" : "請先填寫正確的學校電郵、班別、學號及姓名！");
       return;
     }
 
@@ -877,7 +922,6 @@
       return;
     }
 
-    // 記住學生資料
     localStorage.setItem("ink_game_user", JSON.stringify({ email, className, studentId, studentName }));
     document.getElementById("savedUserLabel").textContent = `${className} (${studentId}) ${studentName}`;
     document.getElementById("savedUserEmail").textContent = email;
@@ -905,9 +949,9 @@
       prepareLevel(0);
       showScreen("gameScreen");
     } else if (selectedMode === "match") {
-      startMatchGame();
+      startMatchGame(0);
     } else {
-      startFlipGame();
+      startFlipGame(0);
     }
   }
 
@@ -1036,6 +1080,7 @@
       document.getElementById("stageBadge").textContent = `🎉 通過${lv.name}！`;
       document.getElementById("stageTitle").textContent = `榮獲「${lv.passTitle}」`;
       document.getElementById("stageDesc").innerHTML = `本關答對 <strong>${state.levelCorrect}/${lv.count}</strong> 題，得 <strong>${state.levelScores[state.levelIdx]}</strong> 分。<br>下一關：<strong>${LEVELS[state.levelIdx + 1].name}・${LEVELS[state.levelIdx + 1].rank}</strong>`;
+      document.getElementById("stageNextBtn").textContent = "進入下一關";
       document.getElementById("stageNextBtn").onclick = () => { prepareLevel(state.levelIdx + 1); showScreen("gameScreen"); };
       showScreen("stageScreen");
     } else {
@@ -1044,7 +1089,7 @@
     }
   }
 
-  // ===== 模式二：字詞配對 =====
+  // ===== 模式二：字詞配對（5條生命值制） =====
   function getShortTerm(item) {
     if (item.term) return item.term;
     const m = item.q.match(/「([^」]+)」中「([^」]+)」/);
@@ -1064,14 +1109,16 @@
     }
     matchState = {
       levelIdx,
-      pairs: chosen.map((c, idx) => ({ id: idx, term: getShortTerm(c), ans: c.options[c.ans] })),
+      pairs: chosen.map((c, idx) => ({ id: idx, term: getShortTerm(c), ans: c.options[c.ans], q: c.q })),
       selectedLeft: null,
       matchedCount: 0,
-      score: 0,
-      totalScore: levelIdx === 0 ? 0 : matchState.totalScore
+      lives: MAX_LIVES,
+      locked: false
     };
     state.levelReached = `字詞配對・${lv.name}`;
-    document.getElementById("matchProgress").textContent = `${lv.name} (0 / ${needed})`;
+    document.getElementById("matchProgress").textContent = `${lv.name} (0/${needed})`;
+    document.getElementById("matchLives").textContent = renderHearts(matchState.lives);
+    document.getElementById("matchLivesNum").textContent = `${matchState.lives} 次`;
     document.getElementById("matchScore").textContent = `${state.totalScore} 分`;
     document.getElementById("matchFeedback").style.display = "none";
 
@@ -1085,7 +1132,7 @@
       div.textContent = p.term;
       div.dataset.id = p.id;
       div.onclick = () => {
-        if (div.classList.contains("matched")) return;
+        if (matchState.locked || div.classList.contains("matched")) return;
         document.querySelectorAll("#matchLeft .match-item").forEach(x => x.classList.remove("selected"));
         div.classList.add("selected");
         matchState.selectedLeft = div;
@@ -1106,7 +1153,7 @@
   }
 
   function checkMatchPair(rightEl) {
-    if (!matchState.selectedLeft || rightEl.classList.contains("matched")) return;
+    if (matchState.locked || !matchState.selectedLeft || rightEl.classList.contains("matched")) return;
     const leftEl = matchState.selectedLeft;
     const lv = MATCH_LEVELS[matchState.levelIdx];
     const fb = document.getElementById("matchFeedback");
@@ -1119,7 +1166,6 @@
       rightEl.classList.add("matched");
       matchState.selectedLeft = null;
       matchState.matchedCount++;
-      matchState.score += lv.points;
       state.totalScore += lv.points;
       state.totalCorrect++;
       state.levelScores[matchState.levelIdx] += lv.points;
@@ -1127,13 +1173,31 @@
       fb.textContent = `✅ 配對成功！+${lv.points} 分`;
     } else {
       playTone(220, 0.2, "triangle");
+      matchState.lives--;
+      document.getElementById("matchLives").textContent = renderHearts(matchState.lives);
+      document.getElementById("matchLivesNum").textContent = `${matchState.lives} 次`;
       rightEl.classList.add("wrong");
       setTimeout(() => rightEl.classList.remove("wrong"), 350);
+
+      const pairObj = matchState.pairs.find(p => String(p.id) === leftEl.dataset.id);
+      if (pairObj) {
+        state.wrongItems.push({ q: pairObj.q || pairObj.term, a: pairObj.ans, reason: "配對錯誤" });
+      }
+
+      if (matchState.lives <= 0) {
+        matchState.locked = true;
+        state.status = "生命值用盡";
+        fb.style.background = "#fdecea"; fb.style.color = "var(--red-dark)";
+        fb.textContent = `💔 生命值已用完！挑戰結束，即將上傳目前得分...`;
+        setTimeout(finishGame, 1100);
+        return;
+      }
+
       fb.style.background = "#fdecea"; fb.style.color = "var(--red-dark)";
-      fb.textContent = "❌ 配對有誤，再試一次！";
+      fb.textContent = `❌ 配對有誤！扣除 1 條生命值（剩餘 ${matchState.lives} 次機會）`;
     }
 
-    document.getElementById("matchProgress").textContent = `${lv.name} (${matchState.matchedCount} / ${matchState.pairs.length})`;
+    document.getElementById("matchProgress").textContent = `${lv.name} (${matchState.matchedCount}/${matchState.pairs.length})`;
     document.getElementById("matchScore").textContent = `${state.totalScore} 分`;
 
     if (matchState.matchedCount === matchState.pairs.length) {
@@ -1147,7 +1211,7 @@
         setTimeout(() => {
           document.getElementById("stageBadge").textContent = `🎉 通過字詞配對${lv.name}！`;
           document.getElementById("stageTitle").textContent = `榮獲「${lv.passTitle}」`;
-          document.getElementById("stageDesc").innerHTML = `本關完成 <strong>${lv.pairs}</strong> 個配對，累計總分 <strong>${state.totalScore}</strong> 分。<br>下一關：<strong>${nextLv.name}（共 ${nextLv.pairs} 個配對）</strong>`;
+          document.getElementById("stageDesc").innerHTML = `本關完成 <strong>${lv.pairs}</strong> 個配對，累計總分 <strong>${state.totalScore}</strong> 分。<br>下一關：<strong>${nextLv.name}（共 ${nextLv.pairs} 個配對，生命值將恢復至 5 條 ❤️）</strong>`;
           document.getElementById("stageNextBtn").textContent = `進入${nextLv.name}`;
           document.getElementById("stageNextBtn").onclick = () => startMatchGame(matchState.levelIdx + 1);
           showScreen("stageScreen");
@@ -1156,13 +1220,19 @@
     }
   }
 
-  // ===== 模式三：水墨翻牌記憶 =====
+  // ===== 模式三：水墨翻牌記憶（5條生命值制） =====
   function coverMismatchedCards() {
     if (!flipState.lock || flipState.flipped.length !== 2) return;
     clearTimeout(flipState.mismatchTimer);
     clearInterval(flipState.mismatchCountdown);
     flipState.mismatchTimer = null;
     flipState.mismatchCountdown = null;
+    if (flipState.gameOverPending) {
+      flipState.gameOverPending = false;
+      flipState.lock = false;
+      finishGame();
+      return;
+    }
     const [a, b] = flipState.flipped;
     a.el.classList.remove("flipped");
     b.el.classList.remove("flipped");
@@ -1187,8 +1257,8 @@
     }
     let deck = [];
     chosen.forEach((c, idx) => {
-      deck.push({ pairId: idx, text: getShortTerm(c), kind: "詞" });
-      deck.push({ pairId: idx, text: c.options[c.ans], kind: "譯" });
+      deck.push({ pairId: idx, text: getShortTerm(c), kind: "詞", fullQ: c.q, ansText: c.options[c.ans] });
+      deck.push({ pairId: idx, text: c.options[c.ans], kind: "譯", fullQ: c.q, ansText: c.options[c.ans] });
     });
     flipState = {
       levelIdx,
@@ -1197,12 +1267,16 @@
       matchedPairs: 0,
       moves: 0,
       totalPairs: pairCount,
+      lives: MAX_LIVES,
       lock: false,
+      gameOverPending: false,
       mismatchTimer: null,
       mismatchCountdown: null
     };
     state.levelReached = `水墨翻牌・${lv.name}`;
-    document.getElementById("flipProgress").textContent = `${lv.name} (0 / ${pairCount})`;
+    document.getElementById("flipProgress").textContent = `${lv.name} (0/${pairCount})`;
+    document.getElementById("flipLives").textContent = renderHearts(flipState.lives);
+    document.getElementById("flipScore").textContent = `${state.totalScore} 分`;
     document.getElementById("flipMoves").textContent = `0 步`;
     document.getElementById("flipFeedback").style.display = "none";
     document.getElementById("flipCoverBtn").style.display = "none";
@@ -1220,7 +1294,6 @@
   }
 
   function onFlipCard(cardEl, cardData) {
-    // 若處於翻錯等待 20 秒狀態，點擊任何牌面即可立即蓋上
     if (flipState.lock) {
       coverMismatchedCards();
       return;
@@ -1242,10 +1315,11 @@
         b.el.classList.add("matched");
         flipState.matchedPairs++;
         state.totalCorrect++;
-        state.totalScore += 10;
-        state.levelScores[flipState.levelIdx] += 10;
+        state.totalScore += lv.points;
+        state.levelScores[flipState.levelIdx] += lv.points;
         flipState.flipped = [];
-        document.getElementById("flipProgress").textContent = `${lv.name} (${flipState.matchedPairs} / ${flipState.totalPairs})`;
+        document.getElementById("flipProgress").textContent = `${lv.name} (${flipState.matchedPairs}/${flipState.totalPairs})`;
+        document.getElementById("flipScore").textContent = `${state.totalScore} 分`;
 
         if (flipState.matchedPairs === flipState.totalPairs) {
           state.highestTitle = lv.passTitle;
@@ -1258,7 +1332,7 @@
             setTimeout(() => {
               document.getElementById("stageBadge").textContent = `🎉 通過水墨翻牌${lv.name}！`;
               document.getElementById("stageTitle").textContent = `榮獲「${lv.passTitle}」`;
-              document.getElementById("stageDesc").innerHTML = `本關以 <strong>${flipState.moves}</strong> 步完成 ${lv.cards} 張牌配對！<br>下一關：<strong>${nextLv.name}（共 ${nextLv.cards} 張牌）</strong>`;
+              document.getElementById("stageDesc").innerHTML = `本關以 <strong>${flipState.moves}</strong> 步完成 ${lv.cards} 張牌配對！<br>下一關：<strong>${nextLv.name}（共 ${nextLv.cards} 張牌，生命值將恢復至 5 條 ❤️）</strong>`;
               document.getElementById("stageNextBtn").textContent = `進入${nextLv.name}`;
               document.getElementById("stageNextBtn").onclick = () => startFlipGame(flipState.levelIdx + 1);
               showScreen("stageScreen");
@@ -1266,22 +1340,36 @@
           }
         }
       } else {
-        // 配對錯誤：保留 20 秒給學生閱讀，或按一下立即蓋回
         playTone(220, 0.2, "triangle");
+        flipState.lives--;
+        document.getElementById("flipLives").textContent = renderHearts(flipState.lives);
         flipState.lock = true;
-        let remainSec = 20;
+
         const fb = document.getElementById("flipFeedback");
         const coverBtn = document.getElementById("flipCoverBtn");
         fb.style.display = "block";
         fb.style.background = "#fdecea";
         fb.style.color = "var(--red-dark)";
-        fb.textContent = `❌ 未能配對，請細閱牌面（${remainSec} 秒後自動蓋上，或按一下立即蓋上）`;
+
+        if (flipState.lives <= 0) {
+          state.status = "生命值用盡";
+          flipState.gameOverPending = true;
+          fb.textContent = `💔 生命值已用完！挑戰結束，即將結算並上傳目前得分...`;
+          coverBtn.textContent = "立即查看結算與成績";
+          coverBtn.style.display = "block";
+          flipState.mismatchTimer = setTimeout(coverMismatchedCards, 1800);
+          return;
+        }
+
+        let remainSec = 20;
+        coverBtn.textContent = "按一下立即蓋回牌面";
         coverBtn.style.display = "block";
+        fb.textContent = `❌ 配對錯誤！剩餘 ${flipState.lives} 條生命（${remainSec} 秒後自動蓋上，或按一下立即蓋上）`;
 
         flipState.mismatchCountdown = setInterval(() => {
           remainSec--;
           if (remainSec > 0) {
-            fb.textContent = `❌ 未能配對，請細閱牌面（${remainSec} 秒後自動蓋上，或按一下立即蓋上）`;
+            fb.textContent = `❌ 配對錯誤！剩餘 ${flipState.lives} 條生命（${remainSec} 秒後自動蓋上，或按一下立即蓋上）`;
           }
         }, 1000);
 
@@ -1293,14 +1381,16 @@
   // ===== 結算與上傳 =====
   function finishGame() {
     clearInterval(state.timer);
+    clearTimeout(flipState.mismatchTimer);
+    clearInterval(flipState.mismatchCountdown);
     showScreen("resultScreen");
     document.getElementById("finalTitleBadge").textContent = state.highestTitle;
     document.getElementById("finalStudentInfo").textContent = `${state.className} (${state.studentId}) ${state.studentName}｜${state.topicLabel}`;
     document.getElementById("finalEmailInfo").textContent = `帳號：${state.email}`;
 
-    const maxLabel = state.mode === "exam" ? " / 104 分" : " 分";
+    const maxLabel = state.mode === "exam" ? " / 104 分" : (state.mode === "match" ? " / 180 分" : " / 180 分");
     document.getElementById("finalTotalScore").textContent = `總分：${state.totalScore}${maxLabel}`;
-    document.getElementById("examScoreTable").style.display = (state.mode === "exam") ? "table" : "none";
+    document.getElementById("examScoreTable").style.display = "table";
 
     document.getElementById("resL1").textContent = state.levelScores[0];
     document.getElementById("resL2").textContent = state.levelScores[1];
@@ -1368,7 +1458,7 @@
       state.levelScores[0], state.levelScores[1], state.levelScores[2], state.levelScores[3],
       state.totalScore, state.totalCorrect, state.status
     ];
-    const csv = "\uFEFF" + headers.join(",") + "\n" + row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",");
+    const csv = "﻿" + headers.join(",") + "\n" + row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -1378,6 +1468,8 @@
 
   function backToStart() {
     clearInterval(state.timer);
+    clearTimeout(flipState.mismatchTimer);
+    clearInterval(flipState.mismatchCountdown);
     showScreen("startScreen");
   }
 
