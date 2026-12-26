@@ -635,6 +635,71 @@
       font-size: 12.5px;
       color: var(--ink-light);
     }
+
+    /* Marquee Leaderboard Ticker */
+    .lb-marquee-wrap {
+      display: flex;
+      align-items: center;
+      background: #fff8e7;
+      border: 1.5px solid var(--gold);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 12px;
+      cursor: pointer;
+      height: 36px;
+      box-shadow: 0 2px 6px rgba(197, 155, 39, 0.12);
+    }
+    .lb-marquee-label {
+      background: var(--gold);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 900;
+      padding: 0 10px;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      white-space: nowrap;
+      flex-shrink: 0;
+      letter-spacing: 1px;
+    }
+    .lb-marquee-viewport {
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+      height: 100%;
+      display: flex;
+      align-items: center;
+    }
+    .lb-marquee-track {
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+      animation: lbScroll 32s linear infinite;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .lb-marquee-wrap:hover .lb-marquee-track {
+      animation-play-state: paused;
+    }
+    .lb-marquee-item {
+      display: inline-flex;
+      align-items: center;
+      margin-right: 28px;
+      gap: 4px;
+    }
+    .lb-marquee-item .m-mode {
+      color: var(--jade);
+      font-weight: 900;
+    }
+    .lb-marquee-item .m-score {
+      color: var(--red);
+      font-weight: 900;
+    }
+    @keyframes lbScroll {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(-50%); }
+    }
   </style>
 </head>
 <body>
@@ -654,6 +719,13 @@
 
   <!-- 1. 主目錄 / 登入頁 -->
   <div id="startScreen" class="screen active">
+    <!-- 積分榜走馬燈（點擊可開啟完整金榜） -->
+    <div id="lbMarquee" class="lb-marquee-wrap" onclick="openLeaderboard()" title="點擊查看完整積分榜" style="display:none;">
+      <div class="lb-marquee-label">🏆 金榜</div>
+      <div class="lb-marquee-viewport">
+        <div class="lb-marquee-track" id="lbMarqueeTrack"></div>
+      </div>
+    </div>
     <div id="loadStatus" class="loading-text">正在連線至題庫（暫用內建示範題庫供即時試玩）</div>
 
     <!-- 已記憶學生卡片 -->
@@ -1150,19 +1222,47 @@
     document.querySelectorAll(".mode-card").forEach(c => c.classList.toggle("active", c.dataset.mode === mode));
     const rules = document.getElementById("modeRules");
     if (mode === "exam") {
-      rules.innerHTML = `<strong>📜 科舉闖關等級制（滿分 104 分）：</strong><br>・<strong>第一關（童生試）</strong>：8 題｜25 秒/題｜答對 4 題過關｜每題 2 分（16 分）｜稱號「童生」<br>・<strong>第二關（秀才試）</strong>：6 題｜20 秒/題｜答對 4 題過關｜每題 4 分（24 分）｜稱號「秀才」<br>・<strong>第三關（舉人試）</strong>：4 題｜18 秒/題｜答對 3 題過關｜每題 8 分（32 分）｜稱號「舉人」<br>・<strong>第四關（殿試）</strong>：2 題｜15 秒/題｜答對 2 題封<strong>狀元</strong>｜每題 16 分（32 分）`;
+      rules.innerHTML = `<strong>📜 科舉闖關（選擇題｜滿分 104 分）：</strong><br>
+・<strong>第一關（童生試）</strong>：8 題｜25 秒/題｜答對 4 題過關｜每題 2 分（16 分）｜稱號「童生」<br>
+・<strong>第二關（秀才試）</strong>：6 題｜20 秒/題｜答對 4 題過關｜每題 4 分（24 分）｜稱號「秀才」<br>
+・<strong>第三關（舉人試）</strong>：4 題｜18 秒/題｜答對 3 題過關｜每題 8 分（32 分）｜稱號「舉人」<br>
+・<strong>第四關（殿試）</strong>：2 題｜15 秒/題｜答對 2 題過關｜每題 16 分（32 分）｜稱號「狀元」`;
     } else if (mode === "match") {
-      rules.innerHTML = `<strong>🔗 字詞配對挑戰（每對 +5 分｜每關 5 條生命值）：</strong><br>・<strong>第一關</strong>：6 個配對｜<strong>第二關</strong>：8 個配對｜<strong>第三關</strong>：10 個配對｜<strong>第四關</strong>：12 個配對<br>・每關有 <strong>5 次失誤機會（❤️❤️❤️❤️❤️）</strong>，用完立即結束挑戰並自動登分。`;
+      rules.innerHTML = `<strong>🔗 字詞配對（配對題｜滿分 180 分｜每關 5 條生命值）：</strong><br>
+・<strong>第一關</strong>：6 個配對｜5 條生命值｜每對 5 分（30 分）｜稱號「配對童生」<br>
+・<strong>第二關</strong>：8 個配對｜5 條生命值｜每對 5 分（40 分）｜稱號「配對秀才」<br>
+・<strong>第三關</strong>：10 個配對｜5 條生命值｜每對 5 分（50 分）｜稱號「配對舉人」<br>
+・<strong>第四關</strong>：12 個配對｜5 條生命值｜每對 5 分（60 分）｜稱號「配對狀元」`;
     } else if (mode === "flip") {
-      rules.innerHTML = `<strong>🂠 水墨翻牌記憶（每對 +10 分｜每關 5 條生命值）：</strong><br>・<strong>第一關</strong>：6 張牌（3 對）｜<strong>第二關</strong>：8 張牌（4 對）｜<strong>第三關</strong>：10 張牌（5 對）｜<strong>第四關</strong>：12 張牌（6 對）<br>・每關有 <strong>5 次失誤機會（❤️❤️❤️❤️❤️）</strong>，用完立即結束挑戰並自動登分。`;
+      rules.innerHTML = `<strong>🂠 水墨翻牌（記憶配對｜滿分 180 分｜每關 5 條生命值）：</strong><br>
+・<strong>第一關</strong>：6 張牌（3 對）｜5 條生命值｜每對 10 分（30 分）｜稱號「記憶童生」<br>
+・<strong>第二關</strong>：8 張牌（4 對）｜5 條生命值｜每對 10 分（40 分）｜稱號「記憶秀才」<br>
+・<strong>第三關</strong>：10 張牌（5 對）｜5 條生命值｜每對 10 分（50 分）｜稱號「記憶舉人」<br>
+・<strong>第四關</strong>：12 張牌（6 對）｜5 條生命值｜每對 10 分（60 分）｜稱號「記憶狀元」`;
     } else if (mode === "speed") {
-      rules.innerHTML = `<strong>⚡ 限時疾答（是非判斷｜滿分 ${NEW_MODE_MAX_SCORE} 分）：</strong><br>・<strong>第一級</strong>：單篇｜8 題｜25 秒/題｜每題 2 分（16 分）｜稱號「疾答童生」<br>・<strong>第二級</strong>：2 篇｜6 題｜22 秒/題｜每題 4 分（24 分）｜稱號「疾答秀才」<br>・<strong>第三級</strong>：4 篇｜4 題｜19 秒/題｜每題 8 分（32 分）｜稱號「疾答舉人」<br>・<strong>第四級</strong>：6 篇｜3 題｜16 秒/題｜每題 10 分（30 分）｜稱號「疾答狀元」`;
+      rules.innerHTML = `<strong>⚡ 限時疾答（是非判斷｜滿分 ${NEW_MODE_MAX_SCORE} 分）：</strong><br>
+・<strong>第一級</strong>：單篇｜8 題｜25 秒/題｜每題 2 分（16 分）｜稱號「疾答童生」<br>
+・<strong>第二級</strong>：2 篇｜6 題｜22 秒/題｜每題 4 分（24 分）｜稱號「疾答秀才」<br>
+・<strong>第三級</strong>：4 篇｜4 題｜19 秒/題｜每題 8 分（32 分）｜稱號「疾答舉人」<br>
+・<strong>第四級</strong>：6 篇｜3 題｜16 秒/題｜每題 10 分（30 分）｜稱號「疾答狀元」`;
     } else if (mode === "grid") {
-      rules.innerHTML = `<strong>🔍 詞海尋蹤（挑錯字｜滿分 ${NEW_MODE_MAX_SCORE} 分｜全級維持 25 秒/題）：</strong><br>・<strong>第一級（2×2）</strong>：單篇｜8 題｜25 秒/題｜每題 2 分（16 分）｜稱號「尋蹤童生」<br>・<strong>第二級（3×3）</strong>：2 篇｜6 題｜25 秒/題｜每題 4 分（24 分）｜稱號「尋蹤秀才」<br>・<strong>第三級（4×4）</strong>：4 篇｜4 題｜25 秒/題｜每題 8 分（32 分）｜稱號「尋蹤舉人」<br>・<strong>第四級（5×5）</strong>：6 篇｜3 題｜25 秒/題｜每題 10 分（30 分）｜稱號「尋蹤狀元」`;
+      rules.innerHTML = `<strong>🔍 詞海尋蹤（挑錯字｜滿分 ${NEW_MODE_MAX_SCORE} 分｜全級維持 25 秒/題）：</strong><br>
+・<strong>第一級（2×2）</strong>：單篇｜8 題｜25 秒/題｜每題 2 分（16 分）｜稱號「尋蹤童生」<br>
+・<strong>第二級（3×3）</strong>：2 篇｜6 題｜25 秒/題｜每題 4 分（24 分）｜稱號「尋蹤秀才」<br>
+・<strong>第三級（4×4）</strong>：4 篇｜4 題｜25 秒/題｜每題 8 分（32 分）｜稱號「尋蹤舉人」<br>
+・<strong>第四級（5×5）</strong>：6 篇｜3 題｜25 秒/題｜每題 10 分（30 分）｜稱號「尋蹤狀元」`;
     } else if (mode === "streak") {
-      rules.innerHTML = `<strong>🔥 連擊擂台（四級選擇題・記錄最高連勝｜滿分 ${NEW_MODE_MAX_SCORE} 分）：</strong><br>・<strong>第一級</strong>：單篇｜8 題｜25 秒/題｜每題 2 分（16 分）｜稱號「連勝童生」<br>・<strong>第二級</strong>：2 篇｜6 題｜22 秒/題｜每題 4 分（24 分）｜稱號「連勝秀才」<br>・<strong>第三級</strong>：4 篇｜4 題｜19 秒/題｜每題 8 分（32 分）｜稱號「連勝舉人」<br>・<strong>第四級</strong>：6 篇｜3 題｜16 秒/題｜每題 10 分（30 分）｜稱號「連勝狀元」`;
+      rules.innerHTML = `<strong>🔥 連擊擂台（選擇題｜滿分 ${NEW_MODE_MAX_SCORE} 分）：</strong><br>
+・<strong>第一級</strong>：單篇｜8 題｜25 秒/題｜每題 2 分（16 分）｜稱號「連勝童生」<br>
+・<strong>第二級</strong>：2 篇｜6 題｜22 秒/題｜每題 4 分（24 分）｜稱號「連勝秀才」<br>
+・<strong>第三級</strong>：4 篇｜4 題｜19 秒/題｜每題 8 分（32 分）｜稱號「連勝舉人」<br>
+・<strong>第四級</strong>：6 篇｜3 題｜16 秒/題｜每題 10 分（30 分）｜稱號「連勝狀元」`;
     } else if (mode === "cloze") {
-      rules.innerHTML = `<strong>✍️ 詩句填空（點選歸位｜滿分 ${NEW_MODE_MAX_SCORE} 分）：</strong><br>・<strong>第一級</strong>：單篇｜8 題｜25 秒/題｜每題 2 分（16 分）｜稱號「填空童生」<br>・<strong>第二級</strong>：2 篇｜6 題｜22 秒/題｜每題 4 分（24 分）｜稱號「填空秀才」<br>・<strong>第三級</strong>：4 篇｜4 題｜19 秒/題｜每題 8 分（32 分）｜稱號「填空舉人」<br>・<strong>第四級</strong>：6 篇｜3 題｜16 秒/題｜每題 10 分（30 分）｜稱號「填空狀元」`;
+      rules.innerHTML = `<strong>✍️ 詩句填空（點選歸位｜滿分 ${NEW_MODE_MAX_SCORE} 分）：</strong><br>
+・<strong>第一級</strong>：單篇｜8 題｜25 秒/題｜每題 2 分（16 分）｜稱號「填空童生」<br>
+・<strong>第二級</strong>：2 篇｜6 題｜22 秒/題｜每題 4 分（24 分）｜稱號「填空秀才」<br>
+・<strong>第三級</strong>：4 篇｜4 題｜19 秒/題｜每題 8 分（32 分）｜稱號「填空舉人」<br>
+・<strong>第四級</strong>：6 篇｜3 題｜16 秒/題｜每題 10 分（30 分）｜稱號「填空狀元」`;
     }
   }
 
@@ -2116,6 +2216,45 @@
     { key: "詩句填空", icon: "✍️", title: "詩句填空" }
   ];
 
+
+  // ===== 主目錄上方走馬燈積分榜 =====
+  async function loadLeaderboardMarquee() {
+    try {
+      const res = await fetch(SCORE_API_URL + "?action=leaderboard");
+      const data = await res.json();
+      if (data && data.status === "ok" && data.leaderboard) {
+        renderLeaderboardMarquee(data.leaderboard);
+      }
+    } catch (e) {
+      // 靜默失敗，不影響主目錄操作
+    }
+  }
+
+  function renderLeaderboardMarquee(lbData) {
+    const wrap = document.getElementById("lbMarquee");
+    const track = document.getElementById("lbMarqueeTrack");
+    const items = [];
+    GAME_MODES_META.forEach(m => {
+      const rows = Array.isArray(lbData[m.key]) ? lbData[m.key] : [];
+      if (rows.length > 0) {
+        const medals = ["🥇", "🥈", "🥉", "4.", "5."];
+        const summary = rows.slice(0, 5).map((r, i) => {
+          const name = `${r.className ? r.className + " " : ""}${r.studentName || "同學"}`;
+          return `${medals[i]} ${name} <span class="m-score">${r.totalScore}分</span>`;
+        }).join("　");
+        items.push(`<span class="lb-marquee-item">${m.icon} <span class="m-mode">${m.title}</span>：${summary}</span>`);
+      }
+    });
+    if (items.length === 0) {
+      wrap.style.display = "none";
+      return;
+    }
+    const content = items.join("");
+    // 複製兩份達成無縫循環滾動
+    track.innerHTML = content + content;
+    wrap.style.display = "flex";
+  }
+
   function openLeaderboard() {
     clearInterval(state.timer);
     clearTimeout(flipState.mismatchTimer);
@@ -2135,6 +2274,7 @@
       const data = await res.json();
       if (data && data.status === "ok" && data.leaderboard) {
         renderLeaderboardCards(data.leaderboard);
+        renderLeaderboardMarquee(data.leaderboard);
         statusEl.textContent = "✅ 已更新最新金榜（每項遊戲顯示最高分前五名）";
         statusEl.style.color = "#1a543b";
       } else {
@@ -2186,6 +2326,7 @@
   window.addEventListener("DOMContentLoaded", () => {
     loadSavedUser();
     loadQuestionsFromSheet();
+    loadLeaderboardMarquee();
   });
 </script>
 </body>
