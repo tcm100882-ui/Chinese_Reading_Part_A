@@ -39,7 +39,7 @@
 
     .app-container {
       width: 100%;
-      max-width: 720px;
+      max-width: 760px;
       background: rgba(255, 252, 245, 0.94);
       border: 2px solid var(--border);
       border-radius: 12px;
@@ -205,7 +205,7 @@
 
     .mode-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
       gap: 8px;
       margin-bottom: 14px;
     }
@@ -296,8 +296,18 @@
       line-height: 1.6;
       min-height: 90px;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
+      gap: 6px;
+    }
+    .topic-tag {
+      font-size: 11px;
+      background: var(--paper-dark);
+      color: var(--ink-light);
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-weight: 700;
     }
 
     .options-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
@@ -318,6 +328,53 @@
     .option-btn:hover:not(:disabled) { background: var(--paper); border-color: var(--ink-light); }
     .option-btn.correct { background: #e3f3ec; border-color: #2e7d5b; color: #1a543b; }
     .option-btn.wrong { background: #fdecea; border-color: var(--red); color: var(--red-dark); }
+
+    /* True/False Speed Quiz Buttons */
+    .tf-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 8px;
+    }
+    .tf-btn {
+      padding: 18px 10px;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      font-family: inherit;
+      font-size: 20px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+    .tf-btn:active { transform: scale(0.97); }
+    .tf-btn.tf-true { background: #e3f3ec; border-color: #2e7d5b; color: #1a543b; }
+    .tf-btn.tf-false { background: #fdecea; border-color: var(--red); color: var(--red-dark); }
+
+    /* Word Search Grid (詞海尋蹤) */
+    .grid-board {
+      display: grid;
+      gap: 8px;
+      margin: 10px 0;
+    }
+    .grid-cell {
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 6px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-height: 76px;
+    }
+    .grid-cell:hover { background: var(--paper); border-color: var(--ink-light); }
+    .grid-cell .gc-term { font-size: 13px; font-weight: 900; color: var(--ink); margin-bottom: 4px; line-height: 1.25; }
+    .grid-cell .gc-meaning { font-size: 12px; color: var(--jade); font-weight: 600; line-height: 1.25; }
+    .grid-cell.wrong { background: #fdecea; border-color: var(--red); }
+    .grid-cell.correct { background: #e3f3ec; border-color: #2e7d5b; }
 
     /* Matching Game */
     .match-board {
@@ -401,6 +458,23 @@
       color: #1a543b;
     }
 
+    /* Cloze blank box */
+    .cloze-blank {
+      display: inline-block;
+      min-width: 84px;
+      padding: 2px 10px;
+      margin: 0 4px;
+      border-bottom: 2.5px dashed var(--red);
+      color: var(--red);
+      font-weight: 900;
+    }
+    .cloze-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
     .feedback-bar {
       margin-top: 10px;
       padding: 9px 12px;
@@ -452,10 +526,13 @@
     .wrong-item:last-child { border-bottom: none; }
     .loading-text { text-align: center; font-size: 12.5px; color: var(--jade); margin-bottom: 10px; font-weight: 700; }
 
-    @media (max-width: 520px) {
-      .mode-grid { grid-template-columns: 1fr; }
+    @media (max-width: 560px) {
       .flip-grid { grid-template-columns: repeat(2, 1fr); }
       .hud-4 { grid-template-columns: repeat(2, 1fr); }
+      .cloze-options { grid-template-columns: 1fr; }
+      .grid-cell { padding: 8px 4px; min-height: 66px; }
+      .grid-cell .gc-term { font-size: 11.5px; }
+      .grid-cell .gc-meaning { font-size: 11px; }
     }
   </style>
 </head>
@@ -471,7 +548,7 @@
   </div>
 
   <h1 class="title">詩詞語譯・墨林科舉</h1>
-  <p class="subtitle">雲端動態題庫・多元題型・生命值挑戰・自動登分版</p>
+  <p class="subtitle">雲端動態題庫・七大挑戰模式・四級篇章遞進・自動登分版</p>
 
   <!-- 1. 主目錄 / 登入頁 -->
   <div id="startScreen" class="screen active">
@@ -524,7 +601,7 @@
 
     <!-- 篇章多選目錄 -->
     <div class="topic-header">
-      <label style="font-weight:700; font-size:13px;">📚 選擇挑戰篇章（可單選或多選）</label>
+      <label style="font-weight:700; font-size:13px;">📚 選擇挑戰篇章（新模式將依等級自動從勾選範圍抽取 1→2→4→6 篇）</label>
       <div>
         <button class="mini-btn" onclick="toggleAllTopics(true)">全選</button>
         <button class="mini-btn" onclick="toggleAllTopics(false)">清空</button>
@@ -533,7 +610,7 @@
     <div class="topic-grid" id="topicGrid"></div>
 
     <!-- 遊戲模式選擇 -->
-    <label style="display:block; font-weight:700; font-size:13px; margin-bottom:6px;">🎮 選擇挑戰模式</label>
+    <label style="display:block; font-weight:700; font-size:13px; margin-bottom:6px;">🎮 選擇挑戰模式（共 7 款）</label>
     <div class="mode-grid">
       <div class="mode-card active" data-mode="exam" onclick="selectMode('exam')">
         <div class="icon">📜</div>
@@ -550,6 +627,26 @@
         <div class="m-title">水墨翻牌</div>
         <div class="m-desc">5條生命值・記憶配對</div>
       </div>
+      <div class="mode-card" data-mode="speed" onclick="selectMode('speed')">
+        <div class="icon">⚡</div>
+        <div class="m-title">限時疾答</div>
+        <div class="m-desc">4級是非題・遞減秒數</div>
+      </div>
+      <div class="mode-card" data-mode="grid" onclick="selectMode('grid')">
+        <div class="icon">🔍</div>
+        <div class="m-title">詞海尋蹤</div>
+        <div class="m-desc">2×2至5×5・挑錯字</div>
+      </div>
+      <div class="mode-card" data-mode="streak" onclick="selectMode('streak')">
+        <div class="icon">🔥</div>
+        <div class="m-title">連擊擂台</div>
+        <div class="m-desc">4級選擇題・連勝挑戰</div>
+      </div>
+      <div class="mode-card" data-mode="cloze" onclick="selectMode('cloze')">
+        <div class="icon">✍️</div>
+        <div class="m-title">詩句填空</div>
+        <div class="m-desc">4級語境・點選歸位</div>
+      </div>
     </div>
 
     <div class="rules-box" id="modeRules">
@@ -564,12 +661,12 @@
     <button class="btn btn-outline" onclick="loadQuestionsFromSheet()">🔄 重新從 Google Sheet 同步題庫</button>
   </div>
 
-  <!-- 2. 選擇題畫面（科舉闖關） -->
+  <!-- 2. 選擇題畫面（科舉闖關 & 連擊擂台共用） -->
   <div id="gameScreen" class="screen">
     <div class="hud">
       <div><div class="hud-label">當前關卡</div><div class="hud-val" id="hudLevel">第一關</div></div>
       <div><div class="hud-label">進度 / 達標</div><div class="hud-val" id="hudProgress">1/8</div></div>
-      <div><div class="hud-label">累計總分</div><div class="hud-val" id="hudScore">0 分</div></div>
+      <div><div class="hud-label" id="hudScoreLabel">累計總分</div><div class="hud-val" id="hudScore">0 分</div></div>
     </div>
     <div class="timer-wrap"><div class="timer-bar" id="timerBar"></div></div>
     <div class="timer-text" id="timerText">剩餘 25 秒</div>
@@ -608,7 +705,55 @@
     <button class="btn btn-outline" id="flipCoverBtn" onclick="coverMismatchedCards()" style="display:none; margin-top:10px;">按一下立即蓋回牌面</button>
   </div>
 
-  <!-- 5. 關卡過渡畫面 -->
+  <!-- 5. 限時疾答畫面（是非判斷題） -->
+  <div id="speedScreen" class="screen">
+    <div class="hud hud-4">
+      <div><div class="hud-label">當前等級</div><div class="hud-val" id="speedLevel">第一級</div></div>
+      <div><div class="hud-label">題目進度</div><div class="hud-val" id="speedProgress">1/8</div></div>
+      <div><div class="hud-label">抽題範圍</div><div class="hud-val" id="speedScope">單篇</div></div>
+      <div><div class="hud-label">累計總分</div><div class="hud-val" id="speedScore">0 分</div></div>
+    </div>
+    <div class="timer-wrap"><div class="timer-bar" id="speedTimerBar"></div></div>
+    <div class="timer-text" id="speedTimerText">剩餘 25.0 秒</div>
+    <div class="question-card" id="speedCard"></div>
+    <div class="tf-grid">
+      <button class="tf-btn tf-true" id="speedTrueBtn" onclick="answerSpeed(true)">⭕ 正確</button>
+      <button class="tf-btn tf-false" id="speedFalseBtn" onclick="answerSpeed(false)">❌ 錯誤</button>
+    </div>
+    <div class="feedback-bar" id="speedFeedback"></div>
+  </div>
+
+  <!-- 6. 詞海尋蹤畫面（2x2 -> 5x5 挑錯字） -->
+  <div id="gridScreen" class="screen">
+    <div class="hud hud-4">
+      <div><div class="hud-label">當前等級</div><div class="hud-val" id="gridLevel">第一級 (2×2)</div></div>
+      <div><div class="hud-label">題目進度</div><div class="hud-val" id="gridProgress">1/8</div></div>
+      <div><div class="hud-label">抽題範圍</div><div class="hud-val" id="gridScope">單篇</div></div>
+      <div><div class="hud-label">累計總分</div><div class="hud-val" id="gridScore">0 分</div></div>
+    </div>
+    <div class="timer-wrap"><div class="timer-bar" id="gridTimerBar"></div></div>
+    <div class="timer-text" id="gridTimerText">剩餘 25.0 秒</div>
+    <p style="text-align:center; font-size:13px; color:var(--ink-light); margin-bottom:6px;">找出唯一配對<strong>錯誤</strong>的一格！（所有等級時間維持 25 秒）</p>
+    <div class="grid-board" id="gridBoard"></div>
+    <div class="feedback-bar" id="gridFeedback"></div>
+  </div>
+
+  <!-- 7. 詩句填空畫面（點選歸位） -->
+  <div id="clozeScreen" class="screen">
+    <div class="hud hud-4">
+      <div><div class="hud-label">當前等級</div><div class="hud-val" id="clozeLevel">第一級</div></div>
+      <div><div class="hud-label">題目進度</div><div class="hud-val" id="clozeProgress">1/8</div></div>
+      <div><div class="hud-label">抽題範圍</div><div class="hud-val" id="clozeScope">單篇</div></div>
+      <div><div class="hud-label">累計總分</div><div class="hud-val" id="clozeScore">0 分</div></div>
+    </div>
+    <div class="timer-wrap"><div class="timer-bar" id="clozeTimerBar"></div></div>
+    <div class="timer-text" id="clozeTimerText">剩餘 25.0 秒</div>
+    <div class="question-card" id="clozeCard"></div>
+    <div class="cloze-options" id="clozeOptions"></div>
+    <div class="feedback-bar" id="clozeFeedback"></div>
+  </div>
+
+  <!-- 8. 關卡過渡畫面 -->
   <div id="stageScreen" class="screen stage-modal">
     <div class="stage-badge" id="stageBadge">過關！</div>
     <h2 id="stageTitle" style="margin-bottom: 10px;">恭喜晉級</h2>
@@ -616,7 +761,7 @@
     <button class="btn btn-primary" id="stageNextBtn">進入下一關</button>
   </div>
 
-  <!-- 6. 結算畫面 -->
+  <!-- 9. 結算畫面 -->
   <div id="resultScreen" class="screen" style="text-align: center;">
     <div class="stage-badge" id="finalTitleBadge" style="background: var(--red);">稱號</div>
     <h2 id="finalStudentInfo" style="margin-bottom: 4px; font-size:18px;"></h2>
@@ -649,10 +794,7 @@
 
 <script>
   // ====== 【重要設定區】 ======
-  // 1. 你的「題庫 Google Sheet」doGet Web App 網址（請填入你原本部署好的網址）
   const QUESTION_API_URL = "https://script.google.com/macros/s/AKfycbwRV7wajuVa24lNmgThZkgD2QlVmyElAS4dhqSL2Qz7NWYvyLmEmmwCgi25A1UmwYRR/exec";
-
-  // 2. 你的「成績紀錄表」doPost Web App 網址（已嵌入）
   const SCORE_API_URL = "https://script.google.com/macros/s/AKfycbyRaa-EgT2ejVTAuxGEyVoFsZg7Ly2-lzkF5uKlHSB2CkgK_C0zY0j9FTTduNBBucbL7w/exec";
   // ===========================
 
@@ -685,12 +827,23 @@
     ]
   };
 
+  // 原有「科舉闖關」設定
   const LEVELS = [
     { name: "第一關", rank: "童生試", count: 8, time: 25, pass: 4, points: 2, passTitle: "童生" },
     { name: "第二關", rank: "秀才試", count: 6, time: 20, pass: 4, points: 4, passTitle: "秀才" },
     { name: "第三關", rank: "舉人試", count: 4, time: 18, pass: 3, points: 8, passTitle: "舉人" },
     { name: "第四關", rank: "殿試",   count: 2, time: 15, pass: 2, points: 16, passTitle: "狀元" }
   ];
+
+  // 新模式統一四級設定（篇章 1->2->4->6、題數 8->6->4->3、分數 2->4->8->10、時間 25->22->19->16）
+  const NEW_MODE_LEVELS = [
+    { name: "第一級", topicCount: 1, count: 8, time: 25, points: 2,  gridSize: 2, passTitle: "童生" },
+    { name: "第二級", topicCount: 2, count: 6, time: 22, points: 4,  gridSize: 3, passTitle: "秀才" },
+    { name: "第三級", topicCount: 4, count: 4, time: 19, points: 8,  gridSize: 4, passTitle: "舉人" },
+    { name: "第四級", topicCount: 6, count: 3, time: 16, points: 10, gridSize: 5, passTitle: "狀元" }
+  ];
+  // 滿分計算：8*2 + 6*4 + 4*8 + 3*10 = 16 + 24 + 32 + 30 = 102 分
+  const NEW_MODE_MAX_SCORE = 102;
 
   const MATCH_LEVELS = [
     { name: "第一關", pairs: 6,  points: 5, passTitle: "配對童生" },
@@ -714,17 +867,21 @@
 
   let state = {
     email: "", className: "", studentId: "", studentName: "",
-    topicLabel: "", mode: "exam",
+    topicLabel: "", mode: "exam", selectedTopics: [],
     pool: [], poolCursor: 0,
     levelIdx: 0, qIdxInLevel: 0, currentLevelQuestions: [],
     levelCorrect: 0, levelScores: [0, 0, 0, 0],
     totalCorrect: 0, totalScore: 0,
+    streakCount: 0, maxStreak: 0,
     highestTitle: "落第生", levelReached: "第一關", status: "未達標",
     wrongItems: [], timer: null, answered: false
   };
 
   let matchState = { levelIdx: 0, pairs: [], selectedLeft: null, matchedCount: 0, lives: MAX_LIVES, locked: false };
   let flipState = { levelIdx: 0, cards: [], flipped: [], matchedPairs: 0, moves: 0, totalPairs: 3, lives: MAX_LIVES, lock: false, gameOverPending: false, mismatchTimer: null, mismatchCountdown: null };
+  let speedState = { isTrue: true, shownMeaning: "", correctMeaning: "", qObj: null };
+  let gridState = { wrongIndex: 0, cells: [], timer: null, answered: false };
+  let clozeState = { qObj: null, correctText: "", answered: false, timer: null };
 
   function renderHearts(lives) {
     return "❤️".repeat(Math.max(0, lives)) + "🖤".repeat(Math.max(0, MAX_LIVES - lives));
@@ -765,6 +922,32 @@
     document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
     document.getElementById(id).classList.add("active");
     document.getElementById("homeBtn").style.display = (id === "startScreen") ? "none" : "inline-block";
+  }
+
+  function getShortTerm(item) {
+    if (item.term) return item.term;
+    const m = item.q.match(/「([^」]+)」中「([^」]+)」/);
+    return m ? `「${m[1]}」${m[2]}` : item.q.slice(0, 10);
+  }
+
+  // 依據新模式等級，從勾選的篇章中隨機抽取 1 / 2 / 4 / 6 篇（若勾選數不足則取上限）
+  function buildLevelPool(levelIdx, minNeeded = 1) {
+    const lv = NEW_MODE_LEVELS[levelIdx];
+    const availableTopics = state.selectedTopics.length > 0 ? state.selectedTopics : Object.keys(questionBank);
+    const chosenTopics = shuffle(availableTopics).slice(0, Math.min(lv.topicCount, availableTopics.length));
+    let pool = [];
+    chosenTopics.forEach(t => {
+      (questionBank[t] || []).forEach(item => pool.push(Object.assign({ topic: t }, item)));
+    });
+    if (pool.length === 0) {
+      pool = state.pool.slice();
+    }
+    // 確保足夠題目（尤其是 5x5 九宮格挑錯字需要 25 題）
+    let expanded = shuffle(pool);
+    while (expanded.length < minNeeded) {
+      expanded = expanded.concat(shuffle(pool));
+    }
+    return { pool: expanded, scopeText: `${chosenTopics.length} 篇` };
   }
 
   // ===== 學生名單下拉選單 & localStorage 記憶 =====
@@ -838,7 +1021,6 @@
     Object.keys(questionBank).forEach(t => {
       const label = document.createElement("label");
       label.className = "topic-chip selected";
-      // 若分頁名稱已包含《》，則不重複加上書名號
       const displayTitle = t.includes("《") ? t : `《${t}》`;
       label.innerHTML = `<input type="checkbox" value="${t}" checked> <span>${displayTitle} (${questionBank[t].length})</span>`;
       const cb = label.querySelector("input");
@@ -862,13 +1044,21 @@
     if (mode === "exam") {
       rules.innerHTML = `<strong>📜 科舉闖關等級制（滿分 104 分）：</strong><br>・<strong>第一關（童生試）</strong>：8 題｜25 秒/題｜答對 4 題過關｜每題 2 分（16 分）｜稱號「童生」<br>・<strong>第二關（秀才試）</strong>：6 題｜20 秒/題｜答對 4 題過關｜每題 4 分（24 分）｜稱號「秀才」<br>・<strong>第三關（舉人試）</strong>：4 題｜18 秒/題｜答對 3 題過關｜每題 8 分（32 分）｜稱號「舉人」<br>・<strong>第四關（殿試）</strong>：2 題｜15 秒/題｜答對 2 題封<strong>狀元</strong>｜每題 16 分（32 分）`;
     } else if (mode === "match") {
-      rules.innerHTML = `<strong>🔗 字詞配對挑戰（每對 +5 分｜每關 5 條生命值）：</strong><br>・<strong>第一關</strong>：6 個配對｜稱號「配對童生」<br>・<strong>第二關</strong>：8 個配對｜稱號「配對秀才」<br>・<strong>第三關</strong>：10 個配對｜稱號「配對舉人」<br>・<strong>第四關</strong>：12 個配對｜稱號「配對狀元」<br>・每關有 <strong>5 次失誤機會（❤️❤️❤️❤️❤️）</strong>，用完立即結束挑戰並自動登分。`;
-    } else {
-      rules.innerHTML = `<strong>🂠 水墨翻牌記憶（每對 +10 分｜每關 5 條生命值）：</strong><br>・<strong>第一關</strong>：6 張牌（3 對）｜稱號「記憶童生」<br>・<strong>第二關</strong>：8 張牌（4 對）｜稱號「記憶秀才」<br>・<strong>第三關</strong>：10 張牌（5 對）｜稱號「記憶舉人」<br>・<strong>第四關</strong>：12 張牌（6 對）｜稱號「記憶狀元」<br>・每關有 <strong>5 次失誤機會（❤️❤️❤️❤️❤️）</strong>，用完立即結束並自動登分。<br>・翻錯第二張牌時，保留 <strong>20 秒</strong> 閱讀時間，或<strong>按一下</strong>立即蓋回牌面。`;
+      rules.innerHTML = `<strong>🔗 字詞配對挑戰（每對 +5 分｜每關 5 條生命值）：</strong><br>・<strong>第一關</strong>：6 個配對｜<strong>第二關</strong>：8 個配對｜<strong>第三關</strong>：10 個配對｜<strong>第四關</strong>：12 個配對<br>・每關有 <strong>5 次失誤機會（❤️❤️❤️❤️❤️）</strong>，用完立即結束挑戰並自動登分。`;
+    } else if (mode === "flip") {
+      rules.innerHTML = `<strong>🂠 水墨翻牌記憶（每對 +10 分｜每關 5 條生命值）：</strong><br>・<strong>第一關</strong>：6 張牌（3 對）｜<strong>第二關</strong>：8 張牌（4 對）｜<strong>第三關</strong>：10 張牌（5 對）｜<strong>第四關</strong>：12 張牌（6 對）<br>・每關有 <strong>5 次失誤機會（❤️❤️❤️❤️❤️）</strong>，用完立即結束挑戰並自動登分。`;
+    } else if (mode === "speed") {
+      rules.innerHTML = `<strong>⚡ 限時疾答（是非判斷｜滿分 ${NEW_MODE_MAX_SCORE} 分）：</strong><br>・<strong>第一級</strong>：單篇｜8 題｜25 秒/題｜每題 2 分（16 分）｜稱號「疾答童生」<br>・<strong>第二級</strong>：2 篇｜6 題｜22 秒/題｜每題 4 分（24 分）｜稱號「疾答秀才」<br>・<strong>第三級</strong>：4 篇｜4 題｜19 秒/題｜每題 8 分（32 分）｜稱號「疾答舉人」<br>・<strong>第四級</strong>：6 篇｜3 題｜16 秒/題｜每題 10 分（30 分）｜稱號「疾答狀元」`;
+    } else if (mode === "grid") {
+      rules.innerHTML = `<strong>🔍 詞海尋蹤（挑錯字｜滿分 ${NEW_MODE_MAX_SCORE} 分｜全級維持 25 秒/題）：</strong><br>・<strong>第一級（2×2）</strong>：單篇｜8 題｜25 秒/題｜每題 2 分（16 分）｜稱號「尋蹤童生」<br>・<strong>第二級（3×3）</strong>：2 篇｜6 題｜25 秒/題｜每題 4 分（24 分）｜稱號「尋蹤秀才」<br>・<strong>第三級（4×4）</strong>：4 篇｜4 題｜25 秒/題｜每題 8 分（32 分）｜稱號「尋蹤舉人」<br>・<strong>第四級（5×5）</strong>：6 篇｜3 題｜25 秒/題｜每題 10 分（30 分）｜稱號「尋蹤狀元」`;
+    } else if (mode === "streak") {
+      rules.innerHTML = `<strong>🔥 連擊擂台（四級選擇題・記錄最高連勝｜滿分 ${NEW_MODE_MAX_SCORE} 分）：</strong><br>・<strong>第一級</strong>：單篇｜8 題｜25 秒/題｜每題 2 分（16 分）｜稱號「連勝童生」<br>・<strong>第二級</strong>：2 篇｜6 題｜22 秒/題｜每題 4 分（24 分）｜稱號「連勝秀才」<br>・<strong>第三級</strong>：4 篇｜4 題｜19 秒/題｜每題 8 分（32 分）｜稱號「連勝舉人」<br>・<strong>第四級</strong>：6 篇｜3 題｜16 秒/題｜每題 10 分（30 分）｜稱號「連勝狀元」`;
+    } else if (mode === "cloze") {
+      rules.innerHTML = `<strong>✍️ 詩句填空（點選歸位｜滿分 ${NEW_MODE_MAX_SCORE} 分）：</strong><br>・<strong>第一級</strong>：單篇｜8 題｜25 秒/題｜每題 2 分（16 分）｜稱號「填空童生」<br>・<strong>第二級</strong>：2 篇｜6 題｜22 秒/題｜每題 4 分（24 分）｜稱號「填空秀才」<br>・<strong>第三級</strong>：4 篇｜4 題｜19 秒/題｜每題 8 分（32 分）｜稱號「填空舉人」<br>・<strong>第四級</strong>：6 篇｜3 題｜16 秒/題｜每題 10 分（30 分）｜稱號「填空狀元」`;
     }
   }
 
-  // ===== 動態讀取 Google Sheet（支援題庫與 Students 名單） =====
+  // ===== 動態讀取 Google Sheet =====
   async function loadQuestionsFromSheet() {
     const statusEl = document.getElementById("loadStatus");
     if (!QUESTION_API_URL) {
@@ -876,7 +1066,7 @@
       studentList = [];
       renderTopicGrid();
       renderStudentDropdown();
-      statusEl.textContent = "💡 目前使用內建示範題庫（填妥 QUESTION_API_URL 即可同步雲端題庫與學生電郵選單）";
+      statusEl.textContent = "💡 目前使用內建示範題庫";
       return;
     }
 
@@ -937,11 +1127,13 @@
       email, className, studentId, studentName,
       topicLabel: checkedTopics.length === Object.keys(questionBank).length ? "全部篇章" : checkedTopics.join("、"),
       mode: selectedMode,
+      selectedTopics: checkedTopics,
       pool: shuffle(pool), poolCursor: 0,
       levelIdx: 0, qIdxInLevel: 0, currentLevelQuestions: [],
       levelCorrect: 0, levelScores: [0, 0, 0, 0],
       totalCorrect: 0, totalScore: 0,
-      highestTitle: "落第生", levelReached: "第一關", status: "未達標",
+      streakCount: 0, maxStreak: 0,
+      highestTitle: "落第生", levelReached: "第一級", status: "未達標",
       wrongItems: [], timer: null, answered: false
     };
 
@@ -950,18 +1142,50 @@
       showScreen("gameScreen");
     } else if (selectedMode === "match") {
       startMatchGame(0);
-    } else {
+    } else if (selectedMode === "flip") {
       startFlipGame(0);
+    } else if (selectedMode === "speed") {
+      prepareSpeedLevel(0);
+    } else if (selectedMode === "grid") {
+      prepareGridLevel(0);
+    } else if (selectedMode === "streak") {
+      prepareStreakLevel(0);
+      showScreen("gameScreen");
+    } else if (selectedMode === "cloze") {
+      prepareClozeLevel(0);
     }
   }
 
-  // ===== 模式一：科舉闖關選擇題 =====
+  // ===== 共用倒數計時條 =====
+  function startCountdownBar(barId, textId, seconds, onTimeout) {
+    clearInterval(state.timer);
+    const bar = document.getElementById(barId);
+    const txt = document.getElementById(textId);
+    bar.style.width = "100%";
+    bar.style.backgroundColor = "var(--jade)";
+    const startTime = Date.now();
+    const limitMs = seconds * 1000;
+
+    state.timer = setInterval(() => {
+      const remain = Math.max(0, limitMs - (Date.now() - startTime));
+      const pct = (remain / limitMs) * 100;
+      bar.style.width = pct + "%";
+      txt.textContent = `剩餘 ${(remain / 1000).toFixed(1)} 秒`;
+      if (pct < 30) bar.style.backgroundColor = "var(--red)";
+      else if (pct < 60) bar.style.backgroundColor = "var(--gold)";
+      if (remain <= 0) {
+        clearInterval(state.timer);
+        onTimeout();
+      }
+    }, 100);
+  }
+
+  // ===== 模式一：科舉闖關 & 模式六：連擊擂台 =====
   function prepareLevel(idx) {
     state.levelIdx = idx;
     state.qIdxInLevel = 0;
     state.levelCorrect = 0;
     state.levelReached = LEVELS[idx].name;
-
     const needed = LEVELS[idx].count;
     const qs = [];
     for (let i = 0; i < needed; i++) {
@@ -975,16 +1199,38 @@
     renderQuestion();
   }
 
+  function prepareStreakLevel(idx) {
+    state.levelIdx = idx;
+    state.qIdxInLevel = 0;
+    state.levelCorrect = 0;
+    const lv = NEW_MODE_LEVELS[idx];
+    state.levelReached = `連擊擂台・${lv.name}`;
+    const built = buildLevelPool(idx, lv.count);
+    state.currentLevelQuestions = built.pool.slice(0, lv.count);
+    state.currentScopeText = built.scopeText;
+    renderQuestion();
+  }
+
   function renderQuestion() {
     clearInterval(state.timer);
     state.answered = false;
-    const lv = LEVELS[state.levelIdx];
+    const isStreak = state.mode === "streak";
+    const lv = isStreak ? NEW_MODE_LEVELS[state.levelIdx] : LEVELS[state.levelIdx];
     const qObj = state.currentLevelQuestions[state.qIdxInLevel];
 
-    document.getElementById("hudLevel").textContent = `${lv.name}・${lv.rank}`;
-    document.getElementById("hudProgress").textContent = `${state.qIdxInLevel + 1}/${lv.count} (達標:${lv.pass})`;
+    if (isStreak) {
+      document.getElementById("hudLevel").textContent = `${lv.name} (${state.currentScopeText})`;
+      document.getElementById("hudProgress").textContent = `${state.qIdxInLevel + 1}/${lv.count}｜連勝:${state.streakCount}`;
+      document.getElementById("hudScoreLabel").textContent = "累計總分";
+    } else {
+      document.getElementById("hudLevel").textContent = `${lv.name}・${lv.rank}`;
+      document.getElementById("hudProgress").textContent = `${state.qIdxInLevel + 1}/${lv.count} (達標:${lv.pass})`;
+      document.getElementById("hudScoreLabel").textContent = "累計總分";
+    }
     document.getElementById("hudScore").textContent = `${state.totalScore} 分`;
-    document.getElementById("questionText").textContent = qObj.q;
+
+    const qCard = document.getElementById("questionText");
+    qCard.innerHTML = `<span class="topic-tag">${qObj.topic || ""}</span><div>${qObj.q}</div>`;
     document.getElementById("feedbackBar").style.display = "none";
 
     const mapped = shuffle(qObj.options.map((text, idx) => ({ text, isCorrect: idx === qObj.ans })));
@@ -999,25 +1245,9 @@
       grid.appendChild(btn);
     });
 
-    const bar = document.getElementById("timerBar");
-    const txt = document.getElementById("timerText");
-    bar.style.width = "100%";
-    bar.style.backgroundColor = "var(--jade)";
-    const startTime = Date.now();
-    const limitMs = lv.time * 1000;
-
-    state.timer = setInterval(() => {
-      const remain = Math.max(0, limitMs - (Date.now() - startTime));
-      const pct = (remain / limitMs) * 100;
-      bar.style.width = pct + "%";
-      txt.textContent = `剩餘 ${(remain / 1000).toFixed(1)} 秒`;
-      if (pct < 30) bar.style.backgroundColor = "var(--red)";
-      else if (pct < 60) bar.style.backgroundColor = "var(--gold)";
-      if (remain <= 0) {
-        clearInterval(state.timer);
-        if (!state.answered) handleTimeout(qObj.q, qObj.options[qObj.ans]);
-      }
-    }, 100);
+    startCountdownBar("timerBar", "timerText", lv.time, () => {
+      if (!state.answered) handleTimeout(qObj.q, qObj.options[qObj.ans]);
+    });
   }
 
   function disableOptions(correctText) {
@@ -1031,7 +1261,8 @@
     if (state.answered) return;
     state.answered = true;
     clearInterval(state.timer);
-    const lv = LEVELS[state.levelIdx];
+    const isStreak = state.mode === "streak";
+    const lv = isStreak ? NEW_MODE_LEVELS[state.levelIdx] : LEVELS[state.levelIdx];
     const fb = document.getElementById("feedbackBar");
     fb.style.display = "block";
     disableOptions(correctText);
@@ -1041,42 +1272,60 @@
       playTone(660, 0.12); setTimeout(() => playTone(880, 0.18), 90);
       state.levelCorrect++;
       state.totalCorrect++;
+      state.streakCount++;
+      if (state.streakCount > state.maxStreak) state.maxStreak = state.streakCount;
       state.levelScores[state.levelIdx] += lv.points;
       state.totalScore += lv.points;
       fb.style.background = "#e3f3ec"; fb.style.color = "#1a543b";
-      fb.textContent = `✅ 答對！+${lv.points} 分`;
+      fb.textContent = isStreak ? `✅ 答對！+${lv.points} 分（目前連勝 ${state.streakCount} 題）` : `✅ 答對！+${lv.points} 分`;
     } else {
       btn.classList.add("wrong");
       playTone(220, 0.25, "triangle");
+      state.streakCount = 0;
       state.wrongItems.push({ q: qText, a: correctText, reason: "答錯" });
       fb.style.background = "#fdecea"; fb.style.color = "var(--red-dark)";
       fb.textContent = `❌ 答錯，正確語譯：${correctText}`;
     }
     document.getElementById("hudScore").textContent = `${state.totalScore} 分`;
-    setTimeout(nextStep, 1050);
+    setTimeout(nextStep, 1000);
   }
 
   function handleTimeout(qText, correctText) {
     state.answered = true;
     playTone(180, 0.3, "sawtooth");
+    state.streakCount = 0;
     disableOptions(correctText);
     state.wrongItems.push({ q: qText, a: correctText, reason: "超時" });
     const fb = document.getElementById("feedbackBar");
     fb.style.display = "block"; fb.style.background = "#fdecea"; fb.style.color = "var(--red-dark)";
     fb.textContent = `⏰ 時間到！正確語譯：${correctText}`;
-    setTimeout(nextStep, 1150);
+    setTimeout(nextStep, 1100);
   }
 
   function nextStep() {
-    const lv = LEVELS[state.levelIdx];
+    const isStreak = state.mode === "streak";
+    const lv = isStreak ? NEW_MODE_LEVELS[state.levelIdx] : LEVELS[state.levelIdx];
     state.qIdxInLevel++;
     if (state.qIdxInLevel < lv.count) { renderQuestion(); return; }
+
+    if (isStreak) {
+      state.highestTitle = `連勝${lv.passTitle}`;
+      playTone(523, 0.12); setTimeout(() => playTone(659, 0.12), 100); setTimeout(() => playTone(784, 0.25), 200);
+      if (state.levelIdx === NEW_MODE_LEVELS.length - 1) { state.status = `已完成(最高連勝${state.maxStreak})`; finishGame(); return; }
+      const nextLv = NEW_MODE_LEVELS[state.levelIdx + 1];
+      document.getElementById("stageBadge").textContent = `🎉 完成連擊擂台${lv.name}！`;
+      document.getElementById("stageTitle").textContent = `最高連勝紀錄：${state.maxStreak} 題`;
+      document.getElementById("stageDesc").innerHTML = `本級答對 <strong>${state.levelCorrect}/${lv.count}</strong> 題，得 <strong>${state.levelScores[state.levelIdx]}</strong> 分。<br>下一級：<strong>${nextLv.name}（${nextLv.topicCount} 篇｜${nextLv.count} 題｜${nextLv.time} 秒/題｜每題 ${nextLv.points} 分）</strong>`;
+      document.getElementById("stageNextBtn").textContent = `進入${nextLv.name}`;
+      document.getElementById("stageNextBtn").onclick = () => { prepareStreakLevel(state.levelIdx + 1); showScreen("gameScreen"); };
+      showScreen("stageScreen");
+      return;
+    }
 
     if (state.levelCorrect >= lv.pass) {
       state.highestTitle = lv.passTitle;
       playTone(523, 0.12); setTimeout(() => playTone(659, 0.12), 100); setTimeout(() => playTone(784, 0.25), 200);
       if (state.levelIdx === LEVELS.length - 1) { state.status = "已完成"; finishGame(); return; }
-
       document.getElementById("stageBadge").textContent = `🎉 通過${lv.name}！`;
       document.getElementById("stageTitle").textContent = `榮獲「${lv.passTitle}」`;
       document.getElementById("stageDesc").innerHTML = `本關答對 <strong>${state.levelCorrect}/${lv.count}</strong> 題，得 <strong>${state.levelScores[state.levelIdx]}</strong> 分。<br>下一關：<strong>${LEVELS[state.levelIdx + 1].name}・${LEVELS[state.levelIdx + 1].rank}</strong>`;
@@ -1089,13 +1338,284 @@
     }
   }
 
-  // ===== 模式二：字詞配對（5條生命值制） =====
-  function getShortTerm(item) {
-    if (item.term) return item.term;
-    const m = item.q.match(/「([^」]+)」中「([^」]+)」/);
-    return m ? `「${m[1]}」${m[2]}` : item.q.slice(0, 10);
+  // ===== 模式四：限時疾答（是非判斷，4級遞進） =====
+  function prepareSpeedLevel(idx) {
+    state.levelIdx = idx;
+    state.qIdxInLevel = 0;
+    state.levelCorrect = 0;
+    const lv = NEW_MODE_LEVELS[idx];
+    state.levelReached = `限時疾答・${lv.name}`;
+    const built = buildLevelPool(idx, lv.count);
+    state.currentLevelQuestions = built.pool.slice(0, lv.count);
+    state.currentScopeText = built.scopeText;
+    showScreen("speedScreen");
+    renderSpeedQuestion();
   }
 
+  function renderSpeedQuestion() {
+    clearInterval(state.timer);
+    state.answered = false;
+    const lv = NEW_MODE_LEVELS[state.levelIdx];
+    const qObj = state.currentLevelQuestions[state.qIdxInLevel];
+    const correctMeaning = qObj.options[qObj.ans];
+    const wrongChoices = qObj.options.filter((_, idx) => idx !== qObj.ans);
+    const isTrue = Math.random() < 0.5;
+    const shownMeaning = isTrue ? correctMeaning : wrongChoices[Math.floor(Math.random() * wrongChoices.length)];
+
+    speedState = { isTrue, shownMeaning, correctMeaning, qObj };
+
+    document.getElementById("speedLevel").textContent = lv.name;
+    document.getElementById("speedProgress").textContent = `${state.qIdxInLevel + 1}/${lv.count}`;
+    document.getElementById("speedScope").textContent = state.currentScopeText;
+    document.getElementById("speedScore").textContent = `${state.totalScore} 分`;
+    document.getElementById("speedCard").innerHTML = `<span class="topic-tag">${qObj.topic || ""}</span><div style="font-size:19px;">${getShortTerm(qObj)}</div><div style="font-size:16px; color:var(--jade);">＝「${shownMeaning}」？</div>`;
+    document.getElementById("speedFeedback").style.display = "none";
+    document.getElementById("speedTrueBtn").disabled = false;
+    document.getElementById("speedFalseBtn").disabled = false;
+
+    startCountdownBar("speedTimerBar", "speedTimerText", lv.time, () => {
+      if (!state.answered) answerSpeed(null, true);
+    });
+  }
+
+  function answerSpeed(userChoice, isTimeout = false) {
+    if (state.answered) return;
+    state.answered = true;
+    clearInterval(state.timer);
+    document.getElementById("speedTrueBtn").disabled = true;
+    document.getElementById("speedFalseBtn").disabled = true;
+    const lv = NEW_MODE_LEVELS[state.levelIdx];
+    const fb = document.getElementById("speedFeedback");
+    fb.style.display = "block";
+
+    if (!isTimeout && userChoice === speedState.isTrue) {
+      playTone(660, 0.12);
+      state.levelCorrect++;
+      state.totalCorrect++;
+      state.levelScores[state.levelIdx] += lv.points;
+      state.totalScore += lv.points;
+      fb.style.background = "#e3f3ec"; fb.style.color = "#1a543b";
+      fb.textContent = `✅ 判斷正確！+${lv.points} 分`;
+    } else {
+      playTone(220, 0.25, "triangle");
+      state.wrongItems.push({ q: `${getShortTerm(speedState.qObj)}＝「${speedState.shownMeaning}」`, a: speedState.correctMeaning, reason: isTimeout ? "超時" : "判斷錯誤" });
+      fb.style.background = "#fdecea"; fb.style.color = "var(--red-dark)";
+      fb.textContent = isTimeout ? `⏰ 時間到！正確語譯：${speedState.correctMeaning}` : `❌ 判斷錯誤！正確語譯：${speedState.correctMeaning}`;
+    }
+    document.getElementById("speedScore").textContent = `${state.totalScore} 分`;
+
+    setTimeout(() => {
+      state.qIdxInLevel++;
+      if (state.qIdxInLevel < lv.count) { renderSpeedQuestion(); return; }
+      state.highestTitle = `疾答${lv.passTitle}`;
+      playTone(523, 0.12); setTimeout(() => playTone(659, 0.12), 100); setTimeout(() => playTone(784, 0.25), 200);
+      if (state.levelIdx === NEW_MODE_LEVELS.length - 1) { state.status = "已完成"; finishGame(); return; }
+      const nextLv = NEW_MODE_LEVELS[state.levelIdx + 1];
+      document.getElementById("stageBadge").textContent = `🎉 完成限時疾答${lv.name}！`;
+      document.getElementById("stageTitle").textContent = `榮獲「疾答${lv.passTitle}」`;
+      document.getElementById("stageDesc").innerHTML = `本級答對 <strong>${state.levelCorrect}/${lv.count}</strong> 題，得 <strong>${state.levelScores[state.levelIdx]}</strong> 分。<br>下一級：<strong>${nextLv.name}（${nextLv.topicCount} 篇｜${nextLv.count} 題｜${nextLv.time} 秒/題｜每題 ${nextLv.points} 分）</strong>`;
+      document.getElementById("stageNextBtn").textContent = `進入${nextLv.name}`;
+      document.getElementById("stageNextBtn").onclick = () => prepareSpeedLevel(state.levelIdx + 1);
+      showScreen("stageScreen");
+    }, 950);
+  }
+
+  // ===== 模式五：詞海尋蹤（2x2 / 3x3 / 4x4 / 5x5 挑錯字，全級 25 秒） =====
+  function prepareGridLevel(idx) {
+    state.levelIdx = idx;
+    state.qIdxInLevel = 0;
+    state.levelCorrect = 0;
+    const lv = NEW_MODE_LEVELS[idx];
+    const totalCells = lv.gridSize * lv.gridSize;
+    state.levelReached = `詞海尋蹤・${lv.name}`;
+    const built = buildLevelPool(idx, totalCells);
+    state.currentLevelQuestions = built.pool;
+    state.currentScopeText = built.scopeText;
+    showScreen("gridScreen");
+    renderGridQuestion();
+  }
+
+  function renderGridQuestion() {
+    clearInterval(state.timer);
+    state.answered = false;
+    const lv = NEW_MODE_LEVELS[state.levelIdx];
+    const n = lv.gridSize;
+    const totalCells = n * n;
+
+    // 每一題重新洗牌並挑選 totalCells 個詞彙
+    const items = shuffle(state.currentLevelQuestions).slice(0, totalCells);
+    const wrongIdx = Math.floor(Math.random() * totalCells);
+    gridState.wrongIndex = wrongIdx;
+    gridState.items = items;
+
+    document.getElementById("gridLevel").textContent = `${lv.name} (${n}×${n})`;
+    document.getElementById("gridProgress").textContent = `${state.qIdxInLevel + 1}/${lv.count}`;
+    document.getElementById("gridScope").textContent = state.currentScopeText;
+    document.getElementById("gridScore").textContent = `${state.totalScore} 分`;
+    document.getElementById("gridFeedback").style.display = "none";
+
+    const board = document.getElementById("gridBoard");
+    board.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+    board.innerHTML = "";
+
+    items.forEach((item, i) => {
+      const cell = document.createElement("div");
+      cell.className = "grid-cell";
+      const correctAns = item.options[item.ans];
+      let shownMeaning = correctAns;
+      if (i === wrongIdx) {
+        const wrongs = item.options.filter((_, oi) => oi !== item.ans);
+        shownMeaning = wrongs[Math.floor(Math.random() * wrongs.length)];
+        gridState.wrongItemObj = { term: getShortTerm(item), shown: shownMeaning, correct: correctAns };
+      }
+      cell.innerHTML = `<div class="gc-term">${getShortTerm(item)}</div><div class="gc-meaning">${shownMeaning}</div>`;
+      cell.onclick = () => pickGridCell(cell, i);
+      board.appendChild(cell);
+    });
+
+    // 「詞海尋蹤」全部等級時間固定維持在 25 秒
+    startCountdownBar("gridTimerBar", "gridTimerText", 25, () => {
+      if (!state.answered) pickGridCell(null, -1, true);
+    });
+  }
+
+  function pickGridCell(cellEl, idx, isTimeout = false) {
+    if (state.answered) return;
+    state.answered = true;
+    clearInterval(state.timer);
+    const lv = NEW_MODE_LEVELS[state.levelIdx];
+    const fb = document.getElementById("gridFeedback");
+    fb.style.display = "block";
+
+    const allCells = document.querySelectorAll("#gridBoard .grid-cell");
+    if (allCells[gridState.wrongIndex]) allCells[gridState.wrongIndex].classList.add("correct");
+
+    if (!isTimeout && idx === gridState.wrongIndex) {
+      playTone(660, 0.12);
+      state.levelCorrect++;
+      state.totalCorrect++;
+      state.levelScores[state.levelIdx] += lv.points;
+      state.totalScore += lv.points;
+      fb.style.background = "#e3f3ec"; fb.style.color = "#1a543b";
+      fb.textContent = `✅ 眼明手快！找出配錯一格：「${gridState.wrongItemObj.term}」應為「${gridState.wrongItemObj.correct}」（+${lv.points} 分）`;
+    } else {
+      playTone(220, 0.25, "triangle");
+      if (cellEl) cellEl.classList.add("wrong");
+      state.wrongItems.push({ q: `詞海尋蹤：${gridState.wrongItemObj.term}＝${gridState.wrongItemObj.shown}`, a: gridState.wrongItemObj.correct, reason: isTimeout ? "超時" : "選錯" });
+      fb.style.background = "#fdecea"; fb.style.color = "var(--red-dark)";
+      fb.textContent = isTimeout ? `⏰ 時間到！錯誤一格是「${gridState.wrongItemObj.term}」（正解：${gridState.wrongItemObj.correct}）` : `❌ 找錯了！真正配錯的是「${gridState.wrongItemObj.term}」（正解：${gridState.wrongItemObj.correct}）`;
+    }
+    document.getElementById("gridScore").textContent = `${state.totalScore} 分`;
+
+    setTimeout(() => {
+      state.qIdxInLevel++;
+      if (state.qIdxInLevel < lv.count) { renderGridQuestion(); return; }
+      state.highestTitle = `尋蹤${lv.passTitle}`;
+      playTone(523, 0.12); setTimeout(() => playTone(659, 0.12), 100); setTimeout(() => playTone(784, 0.25), 200);
+      if (state.levelIdx === NEW_MODE_LEVELS.length - 1) { state.status = "已完成"; finishGame(); return; }
+      const nextLv = NEW_MODE_LEVELS[state.levelIdx + 1];
+      document.getElementById("stageBadge").textContent = `🎉 完成詞海尋蹤${lv.name}！`;
+      document.getElementById("stageTitle").textContent = `榮獲「尋蹤${lv.passTitle}」`;
+      document.getElementById("stageDesc").innerHTML = `本級答對 <strong>${state.levelCorrect}/${lv.count}</strong> 題，得 <strong>${state.levelScores[state.levelIdx]}</strong> 分。<br>下一級：<strong>${nextLv.name}（${nextLv.gridSize}×${nextLv.gridSize}｜${nextLv.topicCount} 篇｜${nextLv.count} 題｜25 秒/題｜每題 ${nextLv.points} 分）</strong>`;
+      document.getElementById("stageNextBtn").textContent = `進入${nextLv.name}`;
+      document.getElementById("stageNextBtn").onclick = () => prepareGridLevel(state.levelIdx + 1);
+      showScreen("stageScreen");
+    }, 1250);
+  }
+
+  // ===== 模式七：詩句填空（點選歸位，4級遞進） =====
+  function prepareClozeLevel(idx) {
+    state.levelIdx = idx;
+    state.qIdxInLevel = 0;
+    state.levelCorrect = 0;
+    const lv = NEW_MODE_LEVELS[idx];
+    state.levelReached = `詩句填空・${lv.name}`;
+    const built = buildLevelPool(idx, lv.count);
+    state.currentLevelQuestions = built.pool.slice(0, lv.count);
+    state.currentScopeText = built.scopeText;
+    showScreen("clozeScreen");
+    renderClozeQuestion();
+  }
+
+  function renderClozeQuestion() {
+    clearInterval(state.timer);
+    state.answered = false;
+    const lv = NEW_MODE_LEVELS[state.levelIdx];
+    const qObj = state.currentLevelQuestions[state.qIdxInLevel];
+    const correctText = qObj.options[qObj.ans];
+    clozeState = { qObj, correctText, answered: false };
+
+    document.getElementById("clozeLevel").textContent = lv.name;
+    document.getElementById("clozeProgress").textContent = `${state.qIdxInLevel + 1}/${lv.count}`;
+    document.getElementById("clozeScope").textContent = state.currentScopeText;
+    document.getElementById("clozeScore").textContent = `${state.totalScore} 分`;
+    document.getElementById("clozeCard").innerHTML = `<span class="topic-tag">${qObj.topic || ""}</span><div>在語境中，${getShortTerm(qObj)} 的語譯應為：<br><span class="cloze-blank" id="clozeBlank">？</span></div>`;
+    document.getElementById("clozeFeedback").style.display = "none";
+
+    const optWrap = document.getElementById("clozeOptions");
+    optWrap.innerHTML = "";
+    shuffle(qObj.options.map((text, i) => ({ text, isCorrect: i === qObj.ans }))).forEach(opt => {
+      const btn = document.createElement("button");
+      btn.className = "option-btn";
+      btn.style.textAlign = "center";
+      btn.textContent = opt.text;
+      btn.onclick = () => pickClozeOption(btn, opt.text, opt.isCorrect);
+      optWrap.appendChild(btn);
+    });
+
+    startCountdownBar("clozeTimerBar", "clozeTimerText", lv.time, () => {
+      if (!state.answered) pickClozeOption(null, "", false, true);
+    });
+  }
+
+  function pickClozeOption(btn, chosenText, isCorrect, isTimeout = false) {
+    if (state.answered) return;
+    state.answered = true;
+    clearInterval(state.timer);
+    const lv = NEW_MODE_LEVELS[state.levelIdx];
+    const fb = document.getElementById("clozeFeedback");
+    fb.style.display = "block";
+    document.getElementById("clozeBlank").textContent = isTimeout ? clozeState.correctText : chosenText;
+
+    document.querySelectorAll("#clozeOptions .option-btn").forEach(b => {
+      b.disabled = true;
+      if (b.textContent === clozeState.correctText) b.classList.add("correct");
+    });
+
+    if (!isTimeout && isCorrect) {
+      playTone(660, 0.12);
+      state.levelCorrect++;
+      state.totalCorrect++;
+      state.levelScores[state.levelIdx] += lv.points;
+      state.totalScore += lv.points;
+      fb.style.background = "#e3f3ec"; fb.style.color = "#1a543b";
+      fb.textContent = `✅ 填空正確！+${lv.points} 分`;
+    } else {
+      playTone(220, 0.25, "triangle");
+      if (btn) btn.classList.add("wrong");
+      state.wrongItems.push({ q: clozeState.qObj.q, a: clozeState.correctText, reason: isTimeout ? "超時" : "填空錯誤" });
+      fb.style.background = "#fdecea"; fb.style.color = "var(--red-dark)";
+      fb.textContent = isTimeout ? `⏰ 時間到！正確答案：${clozeState.correctText}` : `❌ 填空有誤！正確答案：${clozeState.correctText}`;
+    }
+    document.getElementById("clozeScore").textContent = `${state.totalScore} 分`;
+
+    setTimeout(() => {
+      state.qIdxInLevel++;
+      if (state.qIdxInLevel < lv.count) { renderClozeQuestion(); return; }
+      state.highestTitle = `填空${lv.passTitle}`;
+      playTone(523, 0.12); setTimeout(() => playTone(659, 0.12), 100); setTimeout(() => playTone(784, 0.25), 200);
+      if (state.levelIdx === NEW_MODE_LEVELS.length - 1) { state.status = "已完成"; finishGame(); return; }
+      const nextLv = NEW_MODE_LEVELS[state.levelIdx + 1];
+      document.getElementById("stageBadge").textContent = `🎉 完成詩句填空${lv.name}！`;
+      document.getElementById("stageTitle").textContent = `榮獲「填空${lv.passTitle}」`;
+      document.getElementById("stageDesc").innerHTML = `本級答對 <strong>${state.levelCorrect}/${lv.count}</strong> 題，得 <strong>${state.levelScores[state.levelIdx]}</strong> 分。<br>下一級：<strong>${nextLv.name}（${nextLv.topicCount} 篇｜${nextLv.count} 題｜${nextLv.time} 秒/題｜每題 ${nextLv.points} 分）</strong>`;
+      document.getElementById("stageNextBtn").textContent = `進入${nextLv.name}`;
+      document.getElementById("stageNextBtn").onclick = () => prepareClozeLevel(state.levelIdx + 1);
+      showScreen("stageScreen");
+    }, 1050);
+  }
+
+  // ===== 模式二：字詞配對（5條生命值制） =====
   function startMatchGame(levelIdx = 0) {
     const lv = MATCH_LEVELS[levelIdx];
     const needed = lv.pairs;
@@ -1379,16 +1899,26 @@
   }
 
   // ===== 結算與上傳 =====
+  function getModeName(mode) {
+    const map = {
+      exam: "科舉闖關", match: "字詞配對", flip: "水墨翻牌",
+      speed: "限時疾答", grid: "詞海尋蹤", streak: "連擊擂台", cloze: "詩句填空"
+    };
+    return map[mode] || mode;
+  }
+
   function finishGame() {
     clearInterval(state.timer);
     clearTimeout(flipState.mismatchTimer);
     clearInterval(flipState.mismatchCountdown);
     showScreen("resultScreen");
     document.getElementById("finalTitleBadge").textContent = state.highestTitle;
-    document.getElementById("finalStudentInfo").textContent = `${state.className} (${state.studentId}) ${state.studentName}｜${state.topicLabel}`;
+    document.getElementById("finalStudentInfo").textContent = `${state.className} (${state.studentId}) ${state.studentName}｜${getModeName(state.mode)}・${state.topicLabel}`;
     document.getElementById("finalEmailInfo").textContent = `帳號：${state.email}`;
 
-    const maxLabel = state.mode === "exam" ? " / 104 分" : (state.mode === "match" ? " / 180 分" : " / 180 分");
+    let maxLabel = " / 104 分";
+    if (state.mode === "match" || state.mode === "flip") maxLabel = " / 180 分";
+    else if (["speed", "grid", "streak", "cloze"].includes(state.mode)) maxLabel = ` / ${NEW_MODE_MAX_SCORE} 分`;
     document.getElementById("finalTotalScore").textContent = `總分：${state.totalScore}${maxLabel}`;
     document.getElementById("examScoreTable").style.display = "table";
 
@@ -1422,7 +1952,7 @@
       className: state.className,
       studentId: state.studentId,
       studentName: state.studentName,
-      topic: `${state.mode === "exam" ? "科舉闖關" : state.mode === "match" ? "字詞配對" : "水墨翻牌"}・${state.topicLabel}`,
+      topic: `${getModeName(state.mode)}・${state.topicLabel}`,
       levelReached: state.levelReached,
       title: state.highestTitle,
       l1Score: state.levelScores[0],
@@ -1453,12 +1983,12 @@
     const headers = ["提交時間","電郵","班別","學號","姓名","挑戰內容","最高關卡/模式","稱號","第一關","第二關","第三關","第四關","總分","答對總數","狀態"];
     const row = [
       new Date().toLocaleString("zh-HK"), state.email,
-      state.className, state.studentId, state.studentName, state.topicLabel,
+      state.className, state.studentId, state.studentName, `${getModeName(state.mode)}・${state.topicLabel}`,
       state.levelReached, state.highestTitle,
       state.levelScores[0], state.levelScores[1], state.levelScores[2], state.levelScores[3],
       state.totalScore, state.totalCorrect, state.status
     ];
-    const csv = "﻿" + headers.join(",") + "\n" + row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",");
+    const csv = "\uFEFF" + headers.join(",") + "\n" + row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
