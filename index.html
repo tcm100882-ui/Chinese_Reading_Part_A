@@ -534,6 +534,107 @@
       .grid-cell .gc-term { font-size: 11.5px; }
       .grid-cell .gc-meaning { font-size: 11px; }
     }
+
+    /* Loading Students Card */
+    .student-loading-card {
+      background: var(--paper-dark);
+      border: 1.5px dashed var(--border);
+      border-radius: 8px;
+      padding: 18px 14px;
+      text-align: center;
+      color: var(--jade);
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 3px solid rgba(46, 90, 92, 0.2);
+      border-top-color: var(--jade);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Leaderboard Styles */
+    .lb-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 12px;
+      margin: 12px 0 18px;
+    }
+    .lb-card {
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .lb-card-header {
+      background: var(--paper-dark);
+      padding: 8px 12px;
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--ink);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .lb-list {
+      list-style: none;
+      padding: 6px 10px;
+    }
+    .lb-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 2px;
+      border-bottom: 1px dashed rgba(201,185,155,0.6);
+      font-size: 13px;
+    }
+    .lb-item:last-child { border-bottom: none; }
+    .lb-rank {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      font-size: 11px;
+      font-weight: 900;
+      margin-right: 6px;
+      background: var(--paper-dark);
+      color: var(--ink);
+      flex-shrink: 0;
+    }
+    .lb-rank.r1 { background: #f4c430; color: #5c4000; }
+    .lb-rank.r2 { background: #d0d4d8; color: #333; }
+    .lb-rank.r3 { background: #cd7f32; color: #fff; }
+    .lb-name {
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 600;
+    }
+    .lb-score {
+      font-weight: 900;
+      color: var(--red);
+      margin-left: 8px;
+      flex-shrink: 0;
+    }
+    .lb-empty {
+      padding: 16px 8px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--ink-light);
+    }
   </style>
 </head>
 <body>
@@ -542,6 +643,7 @@
   <div class="top-bar">
     <span class="seal">科舉試煉</span>
     <div class="top-actions">
+      <button class="mini-btn" id="lbBtn" onclick="openLeaderboard()">🏆 積分榜</button>
       <button class="mini-btn" id="homeBtn" onclick="backToStart()" style="display:none;">🏠 主目錄</button>
       <button class="mini-btn" id="muteBtn" onclick="toggleMute()">🔊 音效：開</button>
     </div>
@@ -576,27 +678,16 @@
         </div>
       </div>
 
-      <!-- 手動輸入備用區（未連線 Students 分頁時顯示） -->
-      <div id="manualLoginWrap">
-        <div class="form-group">
-          <label for="studentEmail">學校電郵 *（系統會自動記住，免重複輸入）</label>
-          <input type="email" id="studentEmail" placeholder="例如：s12345@school.edu.hk">
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label for="className">班別 *</label>
-            <input type="text" id="className" placeholder="例如：5A" maxlength="10">
-          </div>
-          <div class="form-group">
-            <label for="studentId">學號 *</label>
-            <input type="text" id="studentId" placeholder="例如：12" maxlength="10">
-          </div>
-        </div>
-        <div class="form-group">
-          <label for="studentName">姓名 *</label>
-          <input type="text" id="studentName" placeholder="請輸入真實姓名" maxlength="20">
-        </div>
+      <!-- 載入學生資料中提示（取代原本的手動輸入欄位，避免誤會） -->
+      <div id="studentLoadingWrap" class="student-loading-card">
+        <div class="spinner" id="studentSpinner"></div>
+        <span id="studentLoadingText">正在載入學生資料與名單，請稍候...</span>
       </div>
+      <!-- 隱藏欄位（由下拉選單或已記憶帳號自動填入） -->
+      <input type="hidden" id="studentEmail">
+      <input type="hidden" id="className">
+      <input type="hidden" id="studentId">
+      <input type="hidden" id="studentName">
     </div>
 
     <!-- 篇章多選目錄 -->
@@ -790,6 +881,14 @@
       <div class="wrong-list" id="wrongList"></div>
     </div>
   </div>
+  <!-- 10. 全校積分榜（每項小遊戲前五名） -->
+  <div id="leaderboardScreen" class="screen">
+    <h2 style="text-align:center; font-size:20px; margin-bottom:4px;">🏆 墨林金榜・各遊戲前五名</h2>
+    <p id="lbStatus" style="text-align:center; font-size:12.5px; color:var(--jade); font-weight:700; margin-bottom:10px;">⏳ 正在讀取最新排名...</p>
+    <div id="lbGrid" class="lb-grid"></div>
+    <button class="btn btn-secondary" onclick="loadLeaderboard(true)">🔄 重新整理積分榜</button>
+    <button class="btn btn-outline" onclick="backToStart()">返回主目錄</button>
+  </div>
 </div>
 
 <script>
@@ -951,9 +1050,11 @@
   }
 
   // ===== 學生名單下拉選單 & localStorage 記憶 =====
-  function renderStudentDropdown() {
+  function renderStudentDropdown(isError = false) {
     const wrap = document.getElementById("studentDropdownWrap");
-    const manual = document.getElementById("manualLoginWrap");
+    const loadingWrap = document.getElementById("studentLoadingWrap");
+    const loadingText = document.getElementById("studentLoadingText");
+    const spinner = document.getElementById("studentSpinner");
     const sel = document.getElementById("studentSelect");
 
     if (studentList && studentList.length > 0) {
@@ -965,10 +1066,17 @@
         sel.appendChild(opt);
       });
       wrap.style.display = "block";
-      manual.style.display = "none";
+      loadingWrap.style.display = "none";
     } else {
       wrap.style.display = "none";
-      manual.style.display = "block";
+      loadingWrap.style.display = "flex";
+      if (isError) {
+        spinner.style.display = "none";
+        loadingText.textContent = "⚠️ 無法載入學生名單，請點擊下方「重新從 Google Sheet 同步題庫」再試。";
+      } else {
+        spinner.style.display = "block";
+        loadingText.textContent = "正在載入學生資料與名單，請稍候...";
+      }
     }
   }
 
@@ -1089,8 +1197,8 @@
       questionBank = FALLBACK_BANK;
       studentList = [];
       renderTopicGrid();
-      renderStudentDropdown();
-      statusEl.textContent = "⚠️ 雲端題庫讀取失敗，已切換回內建示範題庫。";
+      renderStudentDropdown(true);
+      statusEl.textContent = "⚠️ 雲端題庫讀取失敗，請稍後重試。";
     }
   }
 
@@ -1994,6 +2102,78 @@
     a.href = URL.createObjectURL(blob);
     a.download = `語譯成績_${state.className}_${state.studentId}_${state.studentName}.csv`;
     a.click();
+  }
+
+
+  // ===== 積分榜（每項小遊戲前五名） =====
+  const GAME_MODES_META = [
+    { key: "科舉闖關", icon: "📜", title: "科舉闖關" },
+    { key: "字詞配對", icon: "🔗", title: "字詞配對" },
+    { key: "水墨翻牌", icon: "🂠", title: "水墨翻牌" },
+    { key: "限時疾答", icon: "⚡", title: "限時疾答" },
+    { key: "詞海尋蹤", icon: "🔍", title: "詞海尋蹤" },
+    { key: "連擊擂台", icon: "🔥", title: "連擊擂台" },
+    { key: "詩句填空", icon: "✍️", title: "詩句填空" }
+  ];
+
+  function openLeaderboard() {
+    clearInterval(state.timer);
+    clearTimeout(flipState.mismatchTimer);
+    clearInterval(flipState.mismatchCountdown);
+    showScreen("leaderboardScreen");
+    loadLeaderboard(false);
+  }
+
+  async function loadLeaderboard(forceRefresh = false) {
+    const statusEl = document.getElementById("lbStatus");
+    const gridEl = document.getElementById("lbGrid");
+    statusEl.textContent = "⏳ 正在從試算表讀取各遊戲前五名...";
+    statusEl.style.color = "var(--jade)";
+
+    try {
+      const res = await fetch(SCORE_API_URL + "?action=leaderboard" + (forceRefresh ? "&t=" + Date.now() : ""));
+      const data = await res.json();
+      if (data && data.status === "ok" && data.leaderboard) {
+        renderLeaderboardCards(data.leaderboard);
+        statusEl.textContent = "✅ 已更新最新金榜（每項遊戲顯示最高分前五名）";
+        statusEl.style.color = "#1a543b";
+      } else {
+        throw new Error("尚未更新 Apps Script doGet()");
+      }
+    } catch (e) {
+      gridEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:20px 12px; background:#fff; border:1.5px dashed var(--border); border-radius:10px; font-size:13px; color:var(--ink-light); line-height:1.8;">
+        目前尚未偵測到登分表試算表的積分榜介面。<br>
+        請老師將 <strong>ScoreAPI 的 <code>doGet()</code> 程式碼</strong>貼入「成績表 Google Sheet」的 Apps Script 並部署為「新版本」，即可即時顯示每項小遊戲前五名！
+      </div>`;
+      statusEl.textContent = "⚠️ 尚未啟用雲端積分榜讀取功能";
+      statusEl.style.color = "var(--red)";
+    }
+  }
+
+  function renderLeaderboardCards(lbData) {
+    const gridEl = document.getElementById("lbGrid");
+    gridEl.innerHTML = "";
+    GAME_MODES_META.forEach(m => {
+      const rows = Array.isArray(lbData[m.key]) ? lbData[m.key] : [];
+      const card = document.createElement("div");
+      card.className = "lb-card";
+      let listHtml = "";
+      if (rows.length === 0) {
+        listHtml = `<div class="lb-empty">暫無上榜紀錄，快來搶頭香！</div>`;
+      } else {
+        listHtml = `<ul class="lb-list">` + rows.slice(0, 5).map((r, i) => {
+          const rankClass = i === 0 ? "r1" : (i === 1 ? "r2" : (i === 2 ? "r3" : ""));
+          const displayName = `${r.className ? r.className + " " : ""}${r.studentName || "同學"}`;
+          return `<li class="lb-item">
+            <span class="lb-rank ${rankClass}">${i + 1}</span>
+            <span class="lb-name" title="${displayName}">${displayName}</span>
+            <span class="lb-score">${r.totalScore} 分</span>
+          </li>`;
+        }).join("") + `</ul>`;
+      }
+      card.innerHTML = `<div class="lb-card-header">${m.icon} ${m.title} TOP 5</div>${listHtml}`;
+      gridEl.appendChild(card);
+    });
   }
 
   function backToStart() {
