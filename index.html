@@ -808,7 +808,7 @@
       <div class="mode-card" data-mode="cloze" onclick="selectMode('cloze')">
         <div class="icon">✍️</div>
         <div class="m-title">詩句填空</div>
-        <div class="m-desc">4級語境・點選歸位</div>
+        <div class="m-desc">4級背默・原文填空</div>
       </div>
     </div>
 
@@ -1031,6 +1031,7 @@
   ];
 
   let questionBank = {};
+  let clozeBank = {}; // 專門存放「詩句填空」分頁的背默原文題庫
   let studentList = [];
   let selectedMode = "exam";
   let isMuted = false;
@@ -1119,6 +1120,37 @@
       expanded = expanded.concat(shuffle(pool));
     }
     return { pool: expanded, scopeText: `${chosenTopics.length} 篇` };
+  }
+
+  // 專門為「詩句填空」分頁建立依等級抽題的題庫池（優先使用 clozeBank）
+  function buildClozeLevelPool(levelIdx, minNeeded = 1) {
+    const lv = NEW_MODE_LEVELS[levelIdx];
+    const clozeTopics = Object.keys(clozeBank);
+    // 若雲端有載入「詩句填空」專屬分頁，則優先使用
+    if (clozeTopics.length > 0) {
+      // 盡量對應使用者勾選的篇章（支援完全比對或包含關係）
+      let matchedTopics = clozeTopics.filter(ct =>
+        state.selectedTopics.some(st => ct === st || ct.includes(st) || st.includes(ct))
+      );
+      if (matchedTopics.length === 0) {
+        matchedTopics = clozeTopics; // 若篇章名稱對不上，則從整個詩句填空分頁抽題
+      }
+      const chosenTopics = shuffle(matchedTopics).slice(0, Math.min(lv.topicCount, matchedTopics.length));
+      let pool = [];
+      chosenTopics.forEach(t => {
+        (clozeBank[t] || []).forEach(item => pool.push(Object.assign({ topic: t }, item)));
+      });
+      if (pool.length > 0) {
+        let expanded = shuffle(pool);
+        while (expanded.length < minNeeded) {
+          expanded = expanded.concat(shuffle(pool));
+        }
+        return { pool: expanded, scopeText: `${chosenTopics.length} 篇`, isDedicated: true };
+      }
+    }
+    // 備用：若尚未部署 clozeBank，退回原本的語譯題庫
+    const fallback = buildLevelPool(levelIdx, minNeeded);
+    return Object.assign({ isDedicated: false }, fallback);
   }
 
   // ===== 學生名單下拉選單 & localStorage 記憶 =====
@@ -1258,7 +1290,7 @@
 ・<strong>第三級</strong>：4 篇｜4 題｜19 秒/題｜每題 8 分（32 分）｜稱號「連勝舉人」<br>
 ・<strong>第四級</strong>：6 篇｜3 題｜16 秒/題｜每題 10 分（30 分）｜稱號「連勝狀元」`;
     } else if (mode === "cloze") {
-      rules.innerHTML = `<strong>✍️ 詩句填空（點選歸位｜滿分 ${NEW_MODE_MAX_SCORE} 分）：</strong><br>
+      rules.innerHTML = `<strong>✍️ 詩句填空（原文背默｜滿分 ${NEW_MODE_MAX_SCORE} 分）：</strong><br>
 ・<strong>第一級</strong>：單篇｜8 題｜25 秒/題｜每題 2 分（16 分）｜稱號「填空童生」<br>
 ・<strong>第二級</strong>：2 篇｜6 題｜22 秒/題｜每題 4 分（24 分）｜稱號「填空秀才」<br>
 ・<strong>第三級</strong>：4 篇｜4 題｜19 秒/題｜每題 8 分（32 分）｜稱號「填空舉人」<br>
@@ -1284,12 +1316,15 @@
       const data = await res.json();
       if (data.status === "ok" && data.bank && Object.keys(data.bank).length > 0) {
         questionBank = data.bank;
+        clozeBank = (data.clozeBank && typeof data.clozeBank === "object") ? data.clozeBank : {};
         studentList = Array.isArray(data.students) ? data.students : [];
         renderTopicGrid();
         renderStudentDropdown();
         const count = Object.values(questionBank).reduce((s, arr) => s + arr.length, 0);
+        const cCount = Object.values(clozeBank).reduce((s, arr) => s + arr.length, 0);
+        const cMsg = cCount > 0 ? `｜詩句填空 ${cCount} 題` : "";
         const sMsg = studentList.length > 0 ? `｜已載入 ${studentList.length} 位學生電郵名單` : "";
-        statusEl.textContent = `✅ 已同步雲端題庫：共 ${Object.keys(questionBank).length} 個篇章分頁，${count} 題${sMsg}`;
+        statusEl.textContent = `✅ 已同步雲端題庫：共 ${Object.keys(questionBank).length} 個篇章分頁，${count} 題${cMsg}${sMsg}`;
       } else {
         throw new Error("回傳格式無效");
       }
@@ -1738,9 +1773,10 @@
     state.levelCorrect = 0;
     const lv = NEW_MODE_LEVELS[idx];
     state.levelReached = `詩句填空・${lv.name}`;
-    const built = buildLevelPool(idx, lv.count);
+    const built = buildClozeLevelPool(idx, lv.count);
     state.currentLevelQuestions = built.pool.slice(0, lv.count);
     state.currentScopeText = built.scopeText;
+    state.clozeIsDedicated = built.isDedicated;
     showScreen("clozeScreen");
     renderClozeQuestion();
   }
@@ -1757,7 +1793,16 @@
     document.getElementById("clozeProgress").textContent = `${state.qIdxInLevel + 1}/${lv.count}`;
     document.getElementById("clozeScope").textContent = state.currentScopeText;
     document.getElementById("clozeScore").textContent = `${state.totalScore} 分`;
-    document.getElementById("clozeCard").innerHTML = `<span class="topic-tag">${qObj.topic || ""}</span><div>在語境中，${getShortTerm(qObj)} 的語譯應為：<br><span class="cloze-blank" id="clozeBlank">？</span></div>`;
+    if (state.clozeIsDedicated) {
+      // 將題目中的底線（例如 ＿＿＿ 或 ___）轉成可即時填入答案的空白格
+      const formattedQ = qObj.q.replace(/[_＿]+/, `<span class="cloze-blank" id="clozeBlank">？</span>`);
+      const finalQ = formattedQ.includes('id="clozeBlank"')
+        ? formattedQ
+        : `${qObj.q} <span class="cloze-blank" id="clozeBlank">？</span>`;
+      document.getElementById("clozeCard").innerHTML = `<span class="topic-tag">${qObj.topic || "詩句背默"}</span><div style="font-size:20px; line-height:1.8;">${finalQ}</div>`;
+    } else {
+      document.getElementById("clozeCard").innerHTML = `<span class="topic-tag">${qObj.topic || ""}</span><div>在語境中，${getShortTerm(qObj)} 的語譯應為：<br><span class="cloze-blank" id="clozeBlank">？</span></div>`;
+    }
     document.getElementById("clozeFeedback").style.display = "none";
 
     const optWrap = document.getElementById("clozeOptions");
