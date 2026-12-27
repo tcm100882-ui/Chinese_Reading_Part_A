@@ -944,7 +944,7 @@
 
     <div class="status-pill" id="uploadStatus">正在同步成績至老師試算表...</div>
 
-    <button class="btn btn-secondary" onclick="uploadScore()">🔄 重新同步成績</button>
+    <button class="btn btn-secondary" id="resyncScoreBtn" onclick="uploadScore(true)">🔄 重新同步成績</button>
     <button class="btn btn-outline" onclick="downloadCSV()">📥 下載 CSV 成績表（備份）</button>
     <button class="btn btn-primary" style="margin-top: 10px;" onclick="backToStart()">返回主目錄再戰</button>
 
@@ -1373,6 +1373,9 @@
     document.getElementById("savedUserEmail").textContent = email;
     document.getElementById("savedUserCard").style.display = "flex";
     document.getElementById("loginForm").style.display = "none";
+
+    hasUploaded = false;
+    isUploading = false;
 
     let pool = [];
     checkedTopics.forEach(t => {
@@ -2208,11 +2211,31 @@
       wrongSec.style.display = "none";
     }
 
-    uploadScore();
+    const resyncBtn = document.getElementById("resyncScoreBtn");
+    if (resyncBtn) {
+      resyncBtn.disabled = false;
+      resyncBtn.textContent = "🔄 重新同步成績";
+    }
+    uploadScore(false);
   }
 
-  async function uploadScore() {
+  let hasUploaded = false;
+  let isUploading = false;
+
+  async function uploadScore(isManual = false) {
     const statusEl = document.getElementById("uploadStatus");
+    const btnEl = document.getElementById("resyncScoreBtn");
+
+    // 防重複登分鎖：正在上傳中，或本局已成功自動上傳過，就不再重複送出
+    if (isUploading) return;
+    if (hasUploaded && !isManual) {
+      statusEl.textContent = "✅ 本局成績已完成同步（已防重複登分）";
+      statusEl.style.color = "#1a543b";
+      return;
+    }
+
+    isUploading = true;
+    if (btnEl) btnEl.disabled = true;
     statusEl.textContent = "⏳ 正在同步成績至老師試算表...";
     statusEl.style.color = "var(--ink)";
 
@@ -2240,11 +2263,19 @@
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify(payload)
       });
+      hasUploaded = true;
       statusEl.textContent = "✅ 成績已成功傳送至老師的 Google Sheet！";
       statusEl.style.color = "#1a543b";
+      if (btnEl) btnEl.textContent = "✅ 已自動同步";
     } catch (err) {
       statusEl.textContent = "❌ 同步失敗，請點擊「重新同步成績」或下載 CSV。";
       statusEl.style.color = "var(--red)";
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.textContent = "🔄 重新同步成績";
+      }
+    } finally {
+      isUploading = false;
     }
   }
 
