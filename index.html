@@ -764,7 +764,7 @@
 
     <!-- 篇章多選目錄 -->
     <div class="topic-header">
-      <label style="font-weight:700; font-size:13px;">📚 選擇挑戰篇章（新模式將依等級自動從勾選範圍抽取 1→2→4→6 篇）</label>
+      <label style="font-weight:700; font-size:13px;">📚 選擇挑戰篇章（只在勾選範圍內出題；新模式依等級抽取 1→2→4→6 篇，上限為所選篇數）</label>
       <div>
         <button class="mini-btn" onclick="toggleAllTopics(true)">全選</button>
         <button class="mini-btn" onclick="toggleAllTopics(false)">清空</button>
@@ -813,11 +813,11 @@
     </div>
 
     <div class="rules-box" id="modeRules">
-      <strong>📜 科舉闖關等級制（滿分 104 分）：</strong><br>
-      ・<strong>第一關（童生試）</strong>：8 題｜25 秒/題｜答對 4 題過關｜每題 2 分（16 分）｜稱號「童生」<br>
-      ・<strong>第二關（秀才試）</strong>：6 題｜20 秒/題｜答對 4 題過關｜每題 4 分（24 分）｜稱號「秀才」<br>
+      <strong>📜 科舉闖關（選擇題｜滿分 100 分）：</strong><br>
+      ・<strong>第一關（童生試）</strong>：8 題｜25 秒/題｜答對 4 題過關｜每題 1 分（8 分）｜稱號「童生」<br>
+      ・<strong>第二關（秀才試）</strong>：6 題｜20 秒/題｜答對 4 題過關｜每題 3 分（18 分）｜稱號「秀才」<br>
       ・<strong>第三關（舉人試）</strong>：4 題｜18 秒/題｜答對 3 題過關｜每題 8 分（32 分）｜稱號「舉人」<br>
-      ・<strong>第四關（殿試）</strong>：2 題｜15 秒/題｜答對 2 題封<strong>狀元</strong>｜每題 16 分（32 分）
+      ・<strong>第四關（殿試）</strong>：2 題｜15 秒/題｜答對 2 題封<strong>狀元</strong>｜每題 21 分（42 分）
     </div>
 
     <button class="btn btn-primary" onclick="startSelectedMode()">開始挑戰</button>
@@ -998,36 +998,37 @@
     ]
   };
 
-  // 原有「科舉闖關」設定
+  // 原有「科舉闖關」設定（滿分 100 分：8×1 + 6×3 + 4×8 + 2×21 = 100）
   const LEVELS = [
-    { name: "第一關", rank: "童生試", count: 8, time: 25, pass: 4, points: 2, passTitle: "童生" },
-    { name: "第二關", rank: "秀才試", count: 6, time: 20, pass: 4, points: 4, passTitle: "秀才" },
-    { name: "第三關", rank: "舉人試", count: 4, time: 18, pass: 3, points: 8, passTitle: "舉人" },
-    { name: "第四關", rank: "殿試",   count: 2, time: 15, pass: 2, points: 16, passTitle: "狀元" }
+    { name: "第一關", rank: "童生試", count: 8, time: 25, pass: 4, points: 1,  passTitle: "童生" },
+    { name: "第二關", rank: "秀才試", count: 6, time: 20, pass: 4, points: 3,  passTitle: "秀才" },
+    { name: "第三關", rank: "舉人試", count: 4, time: 18, pass: 3, points: 8,  passTitle: "舉人" },
+    { name: "第四關", rank: "殿試",   count: 2, time: 15, pass: 2, points: 21, passTitle: "狀元" }
   ];
 
-  // 新模式統一四級設定（篇章 1->2->4->6、題數 8->6->4->3、分數 2->4->8->10、時間 25->22->19->16）
+  // 新模式統一四級設定（滿分 100 分：8×1 + 6×3 + 4×8 + 3×14 = 100）
   const NEW_MODE_LEVELS = [
-    { name: "第一級", topicCount: 1, count: 8, time: 25, points: 2,  gridSize: 2, passTitle: "童生" },
-    { name: "第二級", topicCount: 2, count: 6, time: 22, points: 4,  gridSize: 3, passTitle: "秀才" },
+    { name: "第一級", topicCount: 1, count: 8, time: 25, points: 1,  gridSize: 2, passTitle: "童生" },
+    { name: "第二級", topicCount: 2, count: 6, time: 22, points: 3,  gridSize: 3, passTitle: "秀才" },
     { name: "第三級", topicCount: 4, count: 4, time: 19, points: 8,  gridSize: 4, passTitle: "舉人" },
-    { name: "第四級", topicCount: 6, count: 3, time: 16, points: 10, gridSize: 5, passTitle: "狀元" }
+    { name: "第四級", topicCount: 6, count: 3, time: 16, points: 14, gridSize: 5, passTitle: "狀元" }
   ];
-  // 滿分計算：8*2 + 6*4 + 4*8 + 3*10 = 16 + 24 + 32 + 30 = 102 分
-  const NEW_MODE_MAX_SCORE = 102;
+  const NEW_MODE_MAX_SCORE = 100;
 
+  // 「字詞配對」設定（滿分 100 分：6×1 + 8×2 + 10×3 + 12×4 = 100）
   const MATCH_LEVELS = [
-    { name: "第一關", pairs: 6,  points: 5, passTitle: "配對童生" },
-    { name: "第二關", pairs: 8,  points: 5, passTitle: "配對秀才" },
-    { name: "第三關", pairs: 10, points: 5, passTitle: "配對舉人" },
-    { name: "第四關", pairs: 12, points: 5, passTitle: "配對狀元" }
+    { name: "第一關", pairs: 6,  points: 1, passTitle: "配對童生" },
+    { name: "第二關", pairs: 8,  points: 2, passTitle: "配對秀才" },
+    { name: "第三關", pairs: 10, points: 3, passTitle: "配對舉人" },
+    { name: "第四關", pairs: 12, points: 4, passTitle: "配對狀元" }
   ];
 
+  // 「水墨翻牌」設定（滿分 100 分：3×2 + 4×4 + 5×6 + 6×8 = 100）
   const FLIP_LEVELS = [
-    { name: "第一關", cards: 6,  pairs: 3, points: 10, passTitle: "記憶童生" },
-    { name: "第二關", cards: 8,  pairs: 4, points: 10, passTitle: "記憶秀才" },
-    { name: "第三關", cards: 10, pairs: 5, points: 10, passTitle: "記憶舉人" },
-    { name: "第四關", cards: 12, pairs: 6, points: 10, passTitle: "記憶狀元" }
+    { name: "第一關", cards: 6,  pairs: 3, points: 2, passTitle: "記憶童生" },
+    { name: "第二關", cards: 8,  pairs: 4, points: 4, passTitle: "記憶秀才" },
+    { name: "第三關", cards: 10, pairs: 5, points: 6, passTitle: "記憶舉人" },
+    { name: "第四關", cards: 12, pairs: 6, points: 8, passTitle: "記憶狀元" }
   ];
 
   let questionBank = {};
@@ -1102,7 +1103,7 @@
     return m ? `「${m[1]}」${m[2]}` : item.q.slice(0, 10);
   }
 
-  // 依據新模式等級，從勾選的篇章中隨機抽取 1 / 2 / 4 / 6 篇（若勾選數不足則取上限）
+  // 依據新模式等級，僅從勾選的篇章範圍內抽取 1 / 2 / 4 / 6 篇（不會自動擴大到未勾選的篇章）
   function buildLevelPool(levelIdx, minNeeded = 1) {
     const lv = NEW_MODE_LEVELS[levelIdx];
     const availableTopics = state.selectedTopics.length > 0 ? state.selectedTopics : Object.keys(questionBank);
@@ -1119,7 +1120,8 @@
     while (expanded.length < minNeeded) {
       expanded = expanded.concat(shuffle(pool));
     }
-    return { pool: expanded, scopeText: `${chosenTopics.length} 篇` };
+    const scopeText = `${chosenTopics.length} 篇`;
+    return { pool: expanded, scopeText };
   }
 
   // 專門為「詩句填空」分頁建立依等級抽題的題庫池（優先使用 clozeBank）
@@ -1254,47 +1256,47 @@
     document.querySelectorAll(".mode-card").forEach(c => c.classList.toggle("active", c.dataset.mode === mode));
     const rules = document.getElementById("modeRules");
     if (mode === "exam") {
-      rules.innerHTML = `<strong>📜 科舉闖關（選擇題｜滿分 104 分）：</strong><br>
-・<strong>第一關（童生試）</strong>：8 題｜25 秒/題｜答對 4 題過關｜每題 2 分（16 分）｜稱號「童生」<br>
-・<strong>第二關（秀才試）</strong>：6 題｜20 秒/題｜答對 4 題過關｜每題 4 分（24 分）｜稱號「秀才」<br>
+      rules.innerHTML = `<strong>📜 科舉闖關（選擇題｜滿分 100 分）：</strong><br>
+・<strong>第一關（童生試）</strong>：8 題｜25 秒/題｜答對 4 題過關｜每題 1 分（8 分）｜稱號「童生」<br>
+・<strong>第二關（秀才試）</strong>：6 題｜20 秒/題｜答對 4 題過關｜每題 3 分（18 分）｜稱號「秀才」<br>
 ・<strong>第三關（舉人試）</strong>：4 題｜18 秒/題｜答對 3 題過關｜每題 8 分（32 分）｜稱號「舉人」<br>
-・<strong>第四關（殿試）</strong>：2 題｜15 秒/題｜答對 2 題過關｜每題 16 分（32 分）｜稱號「狀元」`;
+・<strong>第四關（殿試）</strong>：2 題｜15 秒/題｜答對 2 題過關｜每題 21 分（42 分）｜稱號「狀元」`;
     } else if (mode === "match") {
-      rules.innerHTML = `<strong>🔗 字詞配對（配對題｜滿分 180 分｜每關 5 條生命值）：</strong><br>
-・<strong>第一關</strong>：6 個配對｜5 條生命值｜每對 5 分（30 分）｜稱號「配對童生」<br>
-・<strong>第二關</strong>：8 個配對｜5 條生命值｜每對 5 分（40 分）｜稱號「配對秀才」<br>
-・<strong>第三關</strong>：10 個配對｜5 條生命值｜每對 5 分（50 分）｜稱號「配對舉人」<br>
-・<strong>第四關</strong>：12 個配對｜5 條生命值｜每對 5 分（60 分）｜稱號「配對狀元」`;
+      rules.innerHTML = `<strong>🔗 字詞配對（配對題｜滿分 100 分｜每關 5 條生命值）：</strong><br>
+・<strong>第一關</strong>：6 個配對｜5 條生命值｜每對 1 分（6 分）｜稱號「配對童生」<br>
+・<strong>第二關</strong>：8 個配對｜5 條生命值｜每對 2 分（16 分）｜稱號「配對秀才」<br>
+・<strong>第三關</strong>：10 個配對｜5 條生命值｜每對 3 分（30 分）｜稱號「配對舉人」<br>
+・<strong>第四關</strong>：12 個配對｜5 條生命值｜每對 4 分（48 分）｜稱號「配對狀元」`;
     } else if (mode === "flip") {
-      rules.innerHTML = `<strong>🂠 水墨翻牌（記憶配對｜滿分 180 分｜每關 5 條生命值）：</strong><br>
-・<strong>第一關</strong>：6 張牌（3 對）｜5 條生命值｜每對 10 分（30 分）｜稱號「記憶童生」<br>
-・<strong>第二關</strong>：8 張牌（4 對）｜5 條生命值｜每對 10 分（40 分）｜稱號「記憶秀才」<br>
-・<strong>第三關</strong>：10 張牌（5 對）｜5 條生命值｜每對 10 分（50 分）｜稱號「記憶舉人」<br>
-・<strong>第四關</strong>：12 張牌（6 對）｜5 條生命值｜每對 10 分（60 分）｜稱號「記憶狀元」`;
+      rules.innerHTML = `<strong>🂠 水墨翻牌（記憶配對｜滿分 100 分｜每關 5 條生命值）：</strong><br>
+・<strong>第一關</strong>：6 張牌（3 對）｜5 條生命值｜每對 2 分（6 分）｜稱號「記憶童生」<br>
+・<strong>第二關</strong>：8 張牌（4 對）｜5 條生命值｜每對 4 分（16 分）｜稱號「記憶秀才」<br>
+・<strong>第三關</strong>：10 張牌（5 對）｜5 條生命值｜每對 6 分（30 分）｜稱號「記憶舉人」<br>
+・<strong>第四關</strong>：12 張牌（6 對）｜5 條生命值｜每對 8 分（48 分）｜稱號「記憶狀元」`;
     } else if (mode === "speed") {
-      rules.innerHTML = `<strong>⚡ 限時疾答（是非判斷｜滿分 ${NEW_MODE_MAX_SCORE} 分）：</strong><br>
-・<strong>第一級</strong>：單篇｜8 題｜25 秒/題｜每題 2 分（16 分）｜稱號「疾答童生」<br>
-・<strong>第二級</strong>：2 篇｜6 題｜22 秒/題｜每題 4 分（24 分）｜稱號「疾答秀才」<br>
+      rules.innerHTML = `<strong>⚡ 限時疾答（是非判斷｜滿分 100 分）：</strong><br>
+・<strong>第一級</strong>：單篇｜8 題｜25 秒/題｜每題 1 分（8 分）｜稱號「疾答童生」<br>
+・<strong>第二級</strong>：2 篇｜6 題｜22 秒/題｜每題 3 分（18 分）｜稱號「疾答秀才」<br>
 ・<strong>第三級</strong>：4 篇｜4 題｜19 秒/題｜每題 8 分（32 分）｜稱號「疾答舉人」<br>
-・<strong>第四級</strong>：6 篇｜3 題｜16 秒/題｜每題 10 分（30 分）｜稱號「疾答狀元」`;
+・<strong>第四級</strong>：6 篇｜3 題｜16 秒/題｜每題 14 分（42 分）｜稱號「疾答狀元」`;
     } else if (mode === "grid") {
-      rules.innerHTML = `<strong>🔍 詞海尋蹤（挑錯字｜滿分 ${NEW_MODE_MAX_SCORE} 分｜全級維持 25 秒/題）：</strong><br>
-・<strong>第一級（2×2）</strong>：單篇｜8 題｜25 秒/題｜每題 2 分（16 分）｜稱號「尋蹤童生」<br>
-・<strong>第二級（3×3）</strong>：2 篇｜6 題｜25 秒/題｜每題 4 分（24 分）｜稱號「尋蹤秀才」<br>
+      rules.innerHTML = `<strong>🔍 詞海尋蹤（挑錯字｜滿分 100 分｜全級維持 25 秒/題）：</strong><br>
+・<strong>第一級（2×2）</strong>：單篇｜8 題｜25 秒/題｜每題 1 分（8 分）｜稱號「尋蹤童生」<br>
+・<strong>第二級（3×3）</strong>：2 篇｜6 題｜25 秒/題｜每題 3 分（18 分）｜稱號「尋蹤秀才」<br>
 ・<strong>第三級（4×4）</strong>：4 篇｜4 題｜25 秒/題｜每題 8 分（32 分）｜稱號「尋蹤舉人」<br>
-・<strong>第四級（5×5）</strong>：6 篇｜3 題｜25 秒/題｜每題 10 分（30 分）｜稱號「尋蹤狀元」`;
+・<strong>第四級（5×5）</strong>：6 篇｜3 題｜25 秒/題｜每題 14 分（42 分）｜稱號「尋蹤狀元」`;
     } else if (mode === "streak") {
-      rules.innerHTML = `<strong>🔥 連擊擂台（選擇題｜滿分 ${NEW_MODE_MAX_SCORE} 分）：</strong><br>
-・<strong>第一級</strong>：單篇｜8 題｜25 秒/題｜每題 2 分（16 分）｜稱號「連勝童生」<br>
-・<strong>第二級</strong>：2 篇｜6 題｜22 秒/題｜每題 4 分（24 分）｜稱號「連勝秀才」<br>
+      rules.innerHTML = `<strong>🔥 連擊擂台（選擇題｜滿分 100 分）：</strong><br>
+・<strong>第一級</strong>：單篇｜8 題｜25 秒/題｜每題 1 分（8 分）｜稱號「連勝童生」<br>
+・<strong>第二級</strong>：2 篇｜6 題｜22 秒/題｜每題 3 分（18 分）｜稱號「連勝秀才」<br>
 ・<strong>第三級</strong>：4 篇｜4 題｜19 秒/題｜每題 8 分（32 分）｜稱號「連勝舉人」<br>
-・<strong>第四級</strong>：6 篇｜3 題｜16 秒/題｜每題 10 分（30 分）｜稱號「連勝狀元」`;
+・<strong>第四級</strong>：6 篇｜3 題｜16 秒/題｜每題 14 分（42 分）｜稱號「連勝狀元」`;
     } else if (mode === "cloze") {
-      rules.innerHTML = `<strong>✍️ 詩句填空（原文背默｜滿分 ${NEW_MODE_MAX_SCORE} 分）：</strong><br>
-・<strong>第一級</strong>：單篇｜8 題｜25 秒/題｜每題 2 分（16 分）｜稱號「填空童生」<br>
-・<strong>第二級</strong>：2 篇｜6 題｜22 秒/題｜每題 4 分（24 分）｜稱號「填空秀才」<br>
+      rules.innerHTML = `<strong>✍️ 詩句填空（原文背默｜滿分 100 分）：</strong><br>
+・<strong>第一級</strong>：單篇｜8 題｜25 秒/題｜每題 1 分（8 分）｜稱號「填空童生」<br>
+・<strong>第二級</strong>：2 篇｜6 題｜22 秒/題｜每題 3 分（18 分）｜稱號「填空秀才」<br>
 ・<strong>第三級</strong>：4 篇｜4 題｜19 秒/題｜每題 8 分（32 分）｜稱號「填空舉人」<br>
-・<strong>第四級</strong>：6 篇｜3 題｜16 秒/題｜每題 10 分（30 分）｜稱號「填空狀元」`;
+・<strong>第四級</strong>：6 篇｜3 題｜16 秒/題｜每題 14 分（42 分）｜稱號「填空狀元」`;
     }
   }
 
@@ -2188,10 +2190,7 @@
     document.getElementById("finalStudentInfo").textContent = `${state.className} (${state.studentId}) ${state.studentName}｜${getModeName(state.mode)}・${state.topicLabel}`;
     document.getElementById("finalEmailInfo").textContent = `帳號：${state.email}`;
 
-    let maxLabel = " / 104 分";
-    if (state.mode === "match" || state.mode === "flip") maxLabel = " / 180 分";
-    else if (["speed", "grid", "streak", "cloze"].includes(state.mode)) maxLabel = ` / ${NEW_MODE_MAX_SCORE} 分`;
-    document.getElementById("finalTotalScore").textContent = `總分：${state.totalScore}${maxLabel}`;
+    document.getElementById("finalTotalScore").textContent = `總分：${state.totalScore} / 100 分`;
     document.getElementById("examScoreTable").style.display = "table";
 
     document.getElementById("resL1").textContent = state.levelScores[0];
