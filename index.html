@@ -1298,7 +1298,7 @@
     }
   }
 
-  // ===== 動態讀取 Google Sheet =====
+  // ===== 動態讀取 Google Sheet（題庫 + 新分頁學生名單） =====
   async function loadQuestionsFromSheet() {
     const statusEl = document.getElementById("loadStatus");
     if (!QUESTION_API_URL) {
@@ -1312,12 +1312,25 @@
 
     statusEl.textContent = "⏳ 正在從 Google Sheet 讀取題庫與學生名單...";
     try {
-      const res = await fetch(QUESTION_API_URL);
-      const data = await res.json();
+      // 同時向「題庫 API」抓題目、向「成績表 API」抓 Student Information 名單
+      const [qRes, sRes] = await Promise.all([
+        fetch(QUESTION_API_URL),
+        fetch(SCORE_API_URL + "?action=students")
+      ]);
+      const data = await qRes.json();
+      const sData = await sRes.json();
+
       if (data.status === "ok" && data.bank && Object.keys(data.bank).length > 0) {
         questionBank = data.bank;
         clozeBank = (data.clozeBank && typeof data.clozeBank === "object") ? data.clozeBank : {};
-        studentList = Array.isArray(data.students) ? data.students : [];
+
+        // 優先使用新試算表的 Student Information 名單
+        if (sData && sData.status === "ok" && Array.isArray(sData.students)) {
+          studentList = sData.students;
+        } else {
+          studentList = Array.isArray(data.students) ? data.students : [];
+        }
+
         renderTopicGrid();
         renderStudentDropdown();
         const count = Object.values(questionBank).reduce((s, arr) => s + arr.length, 0);
