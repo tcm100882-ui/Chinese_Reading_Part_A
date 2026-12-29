@@ -1,2424 +1,1322 @@
 <!DOCTYPE html>
-<html lang="zh-HK">
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>詩詞語譯・墨林科舉</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tennis Practice Log (FH / BH / Serve)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- Chart.js & DataLabels Plugin -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            court: {
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              500: '#22c55e',
+              600: '#16a34a',
+              700: '#15803d',
+              800: '#166534',
+              900: '#14532d',
+            },
+            ball: {
+              400: '#facc15',
+              500: '#eab308',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
   <style>
-    :root {
-      --paper: #f6f0e2;
-      --paper-dark: #ebe1cc;
-      --ink: #2c241b;
-      --ink-light: #5e5040;
-      --red: #a93226;
-      --red-dark: #872318;
-      --jade: #2e5a5c;
-      --gold: #c59b27;
-      --border: #c9b99b;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-
-    body {
-      font-family: "Noto Serif TC", "PMingLiU", "MingLiU", serif;
-      background-color: var(--paper);
-      background-image: radial-gradient(rgba(169, 50, 38, 0.03) 1px, transparent 0),
-                        radial-gradient(rgba(44, 36, 27, 0.04) 1px, transparent 0);
-      background-size: 32px 32px;
-      background-position: 0 0, 16px 16px;
-      color: var(--ink);
-      min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      align-items: flex-start;
-      padding: 20px 14px 40px;
-    }
-
-    .app-container {
-      width: 100%;
-      max-width: 760px;
-      background: rgba(255, 252, 245, 0.94);
-      border: 2px solid var(--border);
-      border-radius: 12px;
-      box-shadow: 0 12px 32px rgba(44, 36, 27, 0.12);
-      padding: 24px 20px 28px;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .app-container::before {
-      content: "";
-      position: absolute;
-      inset: 6px;
-      border: 1px solid rgba(201, 185, 155, 0.6);
-      border-radius: 8px;
-      pointer-events: none;
-    }
-
-    .top-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-      position: relative;
-      z-index: 2;
-      gap: 8px;
-    }
-
-    .seal {
-      display: inline-block;
-      background: var(--red);
-      color: #fff;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 4px;
-      letter-spacing: 2px;
-      box-shadow: 0 2px 4px rgba(169,50,38,0.25);
-    }
-
-    .top-actions { display: flex; gap: 6px; align-items: center; }
-
-    .mini-btn {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--ink-light);
-      padding: 4px 10px;
-      border-radius: 20px;
-      font-size: 12px;
-      cursor: pointer;
-      font-family: inherit;
-    }
-    .mini-btn:hover { background: var(--paper-dark); }
-
-    h1.title {
-      text-align: center;
-      font-size: 28px;
-      font-weight: 900;
-      letter-spacing: 4px;
-      color: var(--ink);
-      margin-bottom: 4px;
-    }
-
-    .subtitle {
-      text-align: center;
-      font-size: 13px;
-      color: var(--ink-light);
-      margin-bottom: 18px;
-    }
-
-    .screen { display: none; position: relative; z-index: 2; }
-    .screen.active { display: block; animation: fadeIn 0.28s ease; }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .welcome-card {
-      background: var(--paper-dark);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-      font-size: 14px;
-    }
-    .welcome-card strong { color: var(--jade); }
-
-    .form-group { margin-bottom: 12px; }
-    .form-group label {
-      display: block;
-      font-weight: 700;
-      font-size: 13px;
-      margin-bottom: 4px;
-      color: var(--ink);
-    }
-
-    .form-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    input[type="text"], input[type="email"], select {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1.5px solid var(--border);
-      border-radius: 8px;
-      background: #fff;
-      font-family: inherit;
-      font-size: 14px;
-      color: var(--ink);
-      outline: none;
-    }
-    input:focus, select:focus { border-color: var(--jade); }
-
-    .student-preview {
-      margin-top: 6px;
-      padding: 8px 12px;
-      border-radius: 6px;
-      background: #e9f2f2;
-      color: var(--jade);
-      font-size: 13px;
-      font-weight: 700;
-      display: none;
-    }
-
-    .topic-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
-    }
-    .topic-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-    .topic-chip {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      background: #fff;
-      border: 1.5px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s;
-      user-select: none;
-    }
-    .topic-chip.selected {
-      background: #e9f2f2;
-      border-color: var(--jade);
-      color: var(--jade);
-    }
-    .topic-chip input { accent-color: var(--jade); width: 15px; height: 15px; }
-
-    .mode-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-    .mode-card {
-      background: #fff;
-      border: 1.5px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 8px;
-      text-align: center;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-    .mode-card.active {
-      background: #fdf3f2;
-      border-color: var(--red);
-      color: var(--red-dark);
-    }
-    .mode-card .icon { font-size: 20px; margin-bottom: 3px; }
-    .mode-card .m-title { font-size: 13px; font-weight: 900; }
-    .mode-card .m-desc { font-size: 11px; color: var(--ink-light); margin-top: 2px; }
-
-    .rules-box {
-      background: var(--paper-dark);
-      border-left: 4px solid var(--red);
-      padding: 10px 14px;
-      border-radius: 6px;
-      font-size: 12.5px;
-      line-height: 1.65;
-      margin-bottom: 14px;
-    }
-
-    .btn {
-      width: 100%;
-      padding: 12px;
-      border: none;
-      border-radius: 8px;
-      font-family: inherit;
-      font-size: 16px;
-      font-weight: 700;
-      letter-spacing: 2px;
-      cursor: pointer;
-      transition: transform 0.1s, opacity 0.2s;
-    }
-    .btn:active { transform: scale(0.98); }
-    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-primary { background: var(--red); color: #fff; box-shadow: 0 4px 12px rgba(169, 50, 38, 0.25); }
-    .btn-secondary { background: var(--jade); color: #fff; margin-top: 10px; }
-    .btn-outline { background: transparent; border: 1.5px solid var(--ink-light); color: var(--ink); margin-top: 10px; }
-
-    /* Game HUD */
-    .hud {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      background: var(--paper-dark);
-      padding: 10px;
-      border-radius: 8px;
-      text-align: center;
-      margin-bottom: 10px;
-    }
-    .hud-4 {
-      grid-template-columns: repeat(4, 1fr);
-    }
-    .hud-label { font-size: 11px; color: var(--ink-light); }
-    .hud-val { font-size: 14px; font-weight: 900; color: var(--ink); }
-    .hearts { letter-spacing: 1px; font-size: 13px; }
-
-    .timer-wrap {
-      width: 100%;
-      height: 10px;
-      background: #ddd2bc;
-      border-radius: 99px;
-      overflow: hidden;
-      margin-bottom: 4px;
-    }
-    .timer-bar { height: 100%; width: 100%; background: var(--jade); transition: width 0.1s linear, background-color 0.2s; }
-    .timer-text { text-align: right; font-size: 12px; font-weight: 700; color: var(--ink-light); margin-bottom: 10px; }
-
-    .question-card {
-      background: #fff;
-      border: 1.5px solid var(--border);
-      border-radius: 10px;
-      padding: 20px 16px;
-      margin-bottom: 12px;
-      text-align: center;
-      font-size: 18px;
-      font-weight: 700;
-      line-height: 1.6;
-      min-height: 90px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-    .topic-tag {
-      font-size: 11px;
-      background: var(--paper-dark);
-      color: var(--ink-light);
-      padding: 2px 8px;
-      border-radius: 99px;
-      font-weight: 700;
-    }
-
-    .options-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
-    .option-btn {
-      width: 100%;
-      text-align: left;
-      padding: 12px 16px;
-      border: 1.5px solid var(--border);
-      border-radius: 8px;
-      background: #fff;
-      color: var(--ink);
-      font-family: inherit;
-      font-size: 15px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-    .option-btn:hover:not(:disabled) { background: var(--paper); border-color: var(--ink-light); }
-    .option-btn.correct { background: #e3f3ec; border-color: #2e7d5b; color: #1a543b; }
-    .option-btn.wrong { background: #fdecea; border-color: var(--red); color: var(--red-dark); }
-
-    /* True/False Speed Quiz Buttons */
-    .tf-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-top: 8px;
-    }
-    .tf-btn {
-      padding: 18px 10px;
-      border-radius: 10px;
-      border: 2px solid var(--border);
-      font-family: inherit;
-      font-size: 20px;
-      font-weight: 900;
-      cursor: pointer;
-      transition: transform 0.1s, opacity 0.2s;
-    }
-    .tf-btn:active { transform: scale(0.97); }
-    .tf-btn.tf-true { background: #e3f3ec; border-color: #2e7d5b; color: #1a543b; }
-    .tf-btn.tf-false { background: #fdecea; border-color: var(--red); color: var(--red-dark); }
-
-    /* Word Search Grid (詞海尋蹤) */
-    .grid-board {
-      display: grid;
-      gap: 8px;
-      margin: 10px 0;
-    }
-    .grid-cell {
-      background: #fff;
-      border: 1.5px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 6px;
-      text-align: center;
-      cursor: pointer;
-      transition: all 0.15s;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      min-height: 76px;
-    }
-    .grid-cell:hover { background: var(--paper); border-color: var(--ink-light); }
-    .grid-cell .gc-term { font-size: 13px; font-weight: 900; color: var(--ink); margin-bottom: 4px; line-height: 1.25; }
-    .grid-cell .gc-meaning { font-size: 12px; color: var(--jade); font-weight: 600; line-height: 1.25; }
-    .grid-cell.wrong { background: #fdecea; border-color: var(--red); }
-    .grid-cell.correct { background: #e3f3ec; border-color: #2e7d5b; }
-
-    /* Matching Game */
-    .match-board {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin: 12px 0;
-    }
-    .match-col { display: flex; flex-direction: column; gap: 8px; }
-    .match-item {
-      padding: 12px 10px;
-      background: #fff;
-      border: 1.5px solid var(--border);
-      border-radius: 8px;
-      text-align: center;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      min-height: 52px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.15s;
-    }
-    .match-item.selected { background: #fff3cd; border-color: var(--gold); transform: scale(1.02); }
-    .match-item.matched { background: #e3f3ec; border-color: #2e7d5b; color: #1a543b; opacity: 0.55; pointer-events: none; }
-    .match-item.wrong { background: #fdecea; border-color: var(--red); }
-
-    /* Memory Flip Cards */
-    .flip-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin: 12px 0;
-    }
-    .flip-card {
-      aspect-ratio: 3 / 4;
-      perspective: 700px;
-      cursor: pointer;
-    }
-    .flip-inner {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      transition: transform 0.45s;
-      transform-style: preserve-3d;
-    }
-    .flip-card.flipped .flip-inner,
-    .flip-card.matched .flip-inner {
-      transform: rotateY(180deg);
-    }
-    .flip-front, .flip-back {
-      position: absolute;
-      inset: 0;
-      backface-visibility: hidden;
-      border-radius: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 6px;
-      font-weight: 700;
-      border: 1.5px solid var(--border);
-    }
-    .flip-front {
-      background: var(--jade);
-      color: #f6f0e2;
-      font-size: 20px;
-      background-image: repeating-linear-gradient(45deg, rgba(255,255,255,0.06) 0, rgba(255,255,255,0.06) 4px, transparent 4px, transparent 8px);
-    }
-    .flip-back {
-      background: #fff;
-      color: var(--ink);
-      transform: rotateY(180deg);
-      font-size: 13px;
-      line-height: 1.35;
-    }
-    .flip-card.matched .flip-back {
-      background: #e3f3ec;
-      border-color: #2e7d5b;
-      color: #1a543b;
-    }
-
-    /* Cloze blank box */
-    .cloze-blank {
-      display: inline-block;
-      min-width: 84px;
-      padding: 2px 10px;
-      margin: 0 4px;
-      border-bottom: 2.5px dashed var(--red);
-      color: var(--red);
-      font-weight: 900;
-    }
-    .cloze-options {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 8px;
-    }
-
-    .feedback-bar {
-      margin-top: 10px;
-      padding: 9px 12px;
-      border-radius: 8px;
-      font-size: 14px;
-      font-weight: 700;
-      text-align: center;
-      display: none;
-    }
-
-    .stage-modal { text-align: center; padding: 18px 8px; }
-    .stage-badge {
-      display: inline-block;
-      padding: 6px 18px;
-      border-radius: 99px;
-      background: var(--gold);
-      color: #fff;
-      font-weight: 900;
-      font-size: 16px;
-      margin-bottom: 10px;
-    }
-
-    .score-table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13px; }
-    .score-table th, .score-table td { border: 1px solid var(--border); padding: 7px 4px; text-align: center; }
-    .score-table th { background: var(--paper-dark); }
-
-    .status-pill {
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 700;
-      text-align: center;
-      margin: 10px 0;
-      background: var(--paper-dark);
-    }
-
-    .wrong-list {
-      margin-top: 10px;
-      max-height: 200px;
-      overflow-y: auto;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px;
-      background: #fff;
-      font-size: 13px;
-      text-align: left;
-    }
-    .wrong-item { padding: 6px 0; border-bottom: 1px dashed var(--border); }
-    .wrong-item:last-child { border-bottom: none; }
-    .loading-text { text-align: center; font-size: 12.5px; color: var(--jade); margin-bottom: 10px; font-weight: 700; }
-
-    @media (max-width: 560px) {
-      .flip-grid { grid-template-columns: repeat(2, 1fr); }
-      .hud-4 { grid-template-columns: repeat(2, 1fr); }
-      .cloze-options { grid-template-columns: 1fr; }
-      .grid-cell { padding: 8px 4px; min-height: 66px; }
-      .grid-cell .gc-term { font-size: 11.5px; }
-      .grid-cell .gc-meaning { font-size: 11px; }
-    }
-
-    /* Loading Students Card */
-    .student-loading-card {
-      background: var(--paper-dark);
-      border: 1.5px dashed var(--border);
-      border-radius: 8px;
-      padding: 18px 14px;
-      text-align: center;
-      color: var(--jade);
-      font-size: 14px;
-      font-weight: 700;
-      margin-bottom: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-    }
-    .spinner {
-      width: 18px;
-      height: 18px;
-      border: 3px solid rgba(46, 90, 92, 0.2);
-      border-top-color: var(--jade);
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-      flex-shrink: 0;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    /* Leaderboard Styles */
-    .lb-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-      gap: 12px;
-      margin: 12px 0 18px;
-    }
-    .lb-card {
-      background: #fff;
-      border: 1.5px solid var(--border);
-      border-radius: 10px;
-      overflow: hidden;
-    }
-    .lb-card-header {
-      background: var(--paper-dark);
-      padding: 8px 12px;
-      font-size: 14px;
-      font-weight: 900;
-      color: var(--ink);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .lb-list {
-      list-style: none;
-      padding: 6px 10px;
-    }
-    .lb-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 6px 2px;
-      border-bottom: 1px dashed rgba(201,185,155,0.6);
-      font-size: 13px;
-    }
-    .lb-item:last-child { border-bottom: none; }
-    .lb-rank {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      font-size: 11px;
-      font-weight: 900;
-      margin-right: 6px;
-      background: var(--paper-dark);
-      color: var(--ink);
-      flex-shrink: 0;
-    }
-    .lb-rank.r1 { background: #f4c430; color: #5c4000; }
-    .lb-rank.r2 { background: #d0d4d8; color: #333; }
-    .lb-rank.r3 { background: #cd7f32; color: #fff; }
-    .lb-name {
-      flex: 1;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      font-weight: 600;
-    }
-    .lb-score {
-      font-weight: 900;
-      color: var(--red);
-      margin-left: 8px;
-      flex-shrink: 0;
-    }
-    .lb-empty {
-      padding: 16px 8px;
-      text-align: center;
-      font-size: 12.5px;
-      color: var(--ink-light);
-    }
-
-    /* Marquee Leaderboard Ticker */
-    .lb-marquee-wrap {
-      display: flex;
-      align-items: center;
-      background: #fff8e7;
-      border: 1.5px solid var(--gold);
-      border-radius: 8px;
-      overflow: hidden;
-      margin-bottom: 12px;
-      cursor: pointer;
-      height: 36px;
-      box-shadow: 0 2px 6px rgba(197, 155, 39, 0.12);
-    }
-    .lb-marquee-label {
-      background: var(--gold);
-      color: #fff;
-      font-size: 12px;
-      font-weight: 900;
-      padding: 0 10px;
-      height: 100%;
-      display: flex;
-      align-items: center;
-      white-space: nowrap;
-      flex-shrink: 0;
-      letter-spacing: 1px;
-    }
-    .lb-marquee-viewport {
-      flex: 1;
-      overflow: hidden;
-      position: relative;
-      height: 100%;
-      display: flex;
-      align-items: center;
-    }
-    .lb-marquee-track {
-      display: inline-flex;
-      align-items: center;
-      white-space: nowrap;
-      animation: lbScroll 32s linear infinite;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--ink);
-    }
-    .lb-marquee-wrap:hover .lb-marquee-track {
-      animation-play-state: paused;
-    }
-    .lb-marquee-item {
-      display: inline-flex;
-      align-items: center;
-      margin-right: 28px;
-      gap: 4px;
-    }
-    .lb-marquee-item .m-mode {
-      color: var(--jade);
-      font-weight: 900;
-    }
-    .lb-marquee-item .m-score {
-      color: var(--red);
-      font-weight: 900;
-    }
-    @keyframes lbScroll {
-      0% { transform: translateX(0%); }
-      100% { transform: translateX(-50%); }
-    }
+    button, input, select { touch-action: manipulation; }
+    .tap-card:active:not(:disabled) { transform: scale(0.96); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .safe-pb { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
   </style>
 </head>
-<body>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
 
-<div class="app-container">
-  <div class="top-bar">
-    <span class="seal">科舉試煉</span>
-    <div class="top-actions">
-      <button class="mini-btn" id="lbBtn" onclick="openLeaderboard()">🏆 積分榜</button>
-      <button class="mini-btn" id="homeBtn" onclick="backToStart()" style="display:none;">🏠 主目錄</button>
-      <button class="mini-btn" id="muteBtn" onclick="toggleMute()">🔊 音效：開</button>
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+    <div id="toastInner" class="bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-xl font-semibold text-sm flex items-center gap-2 border border-white/10">
+      <span id="toastIcon">✅</span>
+      <span id="toastMsg">Saved!</span>
     </div>
   </div>
 
-  <h1 class="title">詩詞語譯・墨林科舉</h1>
-  <p class="subtitle">雲端動態題庫・七大挑戰模式・四級篇章遞進・自動登分版</p>
-
-  <!-- 1. 主目錄 / 登入頁 -->
-  <div id="startScreen" class="screen active">
-    <!-- 積分榜走馬燈（點擊可開啟完整金榜） -->
-    <div id="lbMarquee" class="lb-marquee-wrap" onclick="openLeaderboard()" title="點擊查看完整積分榜" style="display:none;">
-      <div class="lb-marquee-label">🏆 金榜</div>
-      <div class="lb-marquee-viewport">
-        <div class="lb-marquee-track" id="lbMarqueeTrack"></div>
+  <!-- Custom Confirm Modal -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100">
+      <h3 id="confirmTitle" class="text-lg font-bold text-slate-900 mb-2">Confirm Action</h3>
+      <p id="confirmBody" class="text-sm text-slate-600 mb-6">Are you sure?</p>
+      <div class="flex gap-3">
+        <button id="confirmCancel" class="flex-1 py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">
+          Cancel
+        </button>
+        <button id="confirmOk" class="flex-1 py-3 px-4 rounded-2xl bg-red-500 hover:bg-red-600 text-white font-semibold text-sm shadow-md shadow-red-500/20 transition">
+          Delete
+        </button>
       </div>
     </div>
-    <div id="loadStatus" class="loading-text">正在連線至題庫（暫用內建示範題庫供即時試玩）</div>
+  </div>
 
-    <!-- 已記憶學生卡片 -->
-    <div id="savedUserCard" class="welcome-card" style="display:none;">
+  <!-- AI API Key Settings Modal -->
+  <div id="aiKeyModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4">
       <div>
-        歡迎回來：<strong id="savedUserLabel"></strong><br>
-        <span style="font-size:12px; color:var(--ink-light);" id="savedUserEmail"></span>
+        <h3 class="text-lg font-bold text-slate-900">設定 Gemini API Key</h3>
+        <p class="text-xs text-slate-500 mt-1">
+          金鑰僅儲存在你目前這部裝置的瀏覽器（localStorage），不會上傳到 GitHub，可放心使用。
+        </p>
       </div>
-      <button class="mini-btn" onclick="logoutUser()">切換帳號</button>
+      <div>
+        <label for="aiKeyInput" class="block text-xs font-bold text-slate-600 mb-1">Gemini API Key</label>
+        <input type="password" id="aiKeyInput" placeholder="AIza..."
+          class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      </div>
+      <div class="flex gap-2">
+        <button id="aiKeyClear" class="px-4 py-3 rounded-2xl bg-red-50 hover:bg-red-100 text-red-600 font-semibold text-sm transition">
+          清除
+        </button>
+        <button id="aiKeyCancel" class="flex-1 py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">
+          取消
+        </button>
+        <button id="aiKeySave" class="flex-1 py-3 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-md transition">
+          儲存金鑰
+        </button>
+      </div>
     </div>
+  </div>
 
-    <!-- 學生登記表單 -->
-    <div id="loginForm">
-      <!-- 雲端名單下拉選單（當 Google Sheet 有 Students 分頁時自動啟用） -->
-      <div id="studentDropdownWrap" style="display:none;">
-        <div class="form-group">
-          <label for="studentSelect">選擇學校電郵 *（自動帶入班別、學號及姓名）</label>
-          <select id="studentSelect" onchange="onSelectStudent()">
-            <option value="">-- 請選擇你的學校電郵 --</option>
-          </select>
-          <div id="studentPreview" class="student-preview"></div>
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-court-600 flex items-center justify-center shadow-md shadow-court-600/25 shrink-0">
+          <svg class="w-6 h-6 text-ball-400" viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M5.6 5.6c2.2 2.2 2.2 10.6 0 12.8M18.4 5.6c-2.2 2.2-2.2 10.6 0 12.8" stroke="#166534" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight truncate">
+            Tennis Practice Log
+          </h1>
+          <p class="text-xs font-medium text-court-700 truncate flex items-center gap-2">
+            <span id="headerSubtitle">FH / BH / Serve · 正／反手／開波</span>
+            <span id="syncStatus" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500">
+              ● 連線中...
+            </span>
+          </p>
         </div>
       </div>
 
-      <!-- 載入學生資料中提示（取代原本的手動輸入欄位，避免誤會） -->
-      <div id="studentLoadingWrap" class="student-loading-card">
-        <div class="spinner" id="studentSpinner"></div>
-        <span id="studentLoadingText">正在載入學生資料與名單，請稍候...</span>
-      </div>
-      <!-- 隱藏欄位（由下拉選單或已記憶帳號自動填入） -->
-      <input type="hidden" id="studentEmail">
-      <input type="hidden" id="className">
-      <input type="hidden" id="studentId">
-      <input type="hidden" id="studentName">
-    </div>
+      <!-- Desktop Navigation Tabs -->
+      <nav class="hidden md:flex items-center bg-slate-100 p-1 rounded-2xl gap-1">
+        <button data-tab="log" class="nav-btn px-4 py-2 rounded-xl text-sm font-bold transition flex items-center gap-1.5">
+          <span>🎾</span> <span>Log Practice</span>
+        </button>
+        <button data-tab="stats" class="nav-btn px-4 py-2 rounded-xl text-sm font-bold transition flex items-center gap-1.5">
+          <span>📊</span> <span>Stats & Charts</span>
+        </button>
+        <button data-tab="history" class="nav-btn px-4 py-2 rounded-xl text-sm font-bold transition flex items-center gap-1.5">
+          <span>🕒</span> <span>History</span>
+        </button>
+      </nav>
 
-    <!-- 篇章多選目錄 -->
-    <div class="topic-header">
-      <label style="font-weight:700; font-size:13px;">📚 選擇挑戰篇章（只在勾選範圍內出題；新模式依等級抽取 1→2→4→6 篇，上限為所選篇數）</label>
-      <div>
-        <button class="mini-btn" onclick="toggleAllTopics(true)">全選</button>
-        <button class="mini-btn" onclick="toggleAllTopics(false)">清空</button>
-      </div>
-    </div>
-    <div class="topic-grid" id="topicGrid"></div>
-
-    <!-- 遊戲模式選擇 -->
-    <label style="display:block; font-weight:700; font-size:13px; margin-bottom:6px;">🎮 選擇挑戰模式（共 7 款）</label>
-    <div class="mode-grid">
-      <div class="mode-card active" data-mode="exam" onclick="selectMode('exam')">
-        <div class="icon">📜</div>
-        <div class="m-title">科舉闖關</div>
-        <div class="m-desc">4關等級制・選擇題</div>
-      </div>
-      <div class="mode-card" data-mode="match" onclick="selectMode('match')">
-        <div class="icon">🔗</div>
-        <div class="m-title">字詞配對</div>
-        <div class="m-desc">5條生命值・防亂猜</div>
-      </div>
-      <div class="mode-card" data-mode="flip" onclick="selectMode('flip')">
-        <div class="icon">🂠</div>
-        <div class="m-title">水墨翻牌</div>
-        <div class="m-desc">5條生命值・記憶配對</div>
-      </div>
-      <div class="mode-card" data-mode="speed" onclick="selectMode('speed')">
-        <div class="icon">⚡</div>
-        <div class="m-title">限時疾答</div>
-        <div class="m-desc">4級是非題・遞減秒數</div>
-      </div>
-      <div class="mode-card" data-mode="grid" onclick="selectMode('grid')">
-        <div class="icon">🔍</div>
-        <div class="m-title">詞海尋蹤</div>
-        <div class="m-desc">2×2至5×5・挑錯字</div>
-      </div>
-      <div class="mode-card" data-mode="streak" onclick="selectMode('streak')">
-        <div class="icon">🔥</div>
-        <div class="m-title">連擊擂台</div>
-        <div class="m-desc">4級選擇題・連勝挑戰</div>
-      </div>
-      <div class="mode-card" data-mode="cloze" onclick="selectMode('cloze')">
-        <div class="icon">✍️</div>
-        <div class="m-title">詩句填空</div>
-        <div class="m-desc">4級背默・原文填空</div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="syncBtn" title="Sync with Google Sheet" class="px-2.5 py-2 rounded-xl bg-court-50 hover:bg-court-100 text-court-700 text-xs font-bold border border-court-200 transition">
+          🔄 Sync
+        </button>
+        <button id="langToggle" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200 transition">
+          <span id="langBadge">EN / 中</span>
+        </button>
       </div>
     </div>
+  </header>
 
-    <div class="rules-box" id="modeRules">
-      <strong>📜 科舉闖關（選擇題｜滿分 100 分）：</strong><br>
-      ・<strong>第一關（童生試）</strong>：8 題｜25 秒/題｜答對 4 題過關｜每題 1 分（8 分）｜稱號「童生」<br>
-      ・<strong>第二關（秀才試）</strong>：6 題｜20 秒/題｜答對 4 題過關｜每題 3 分（18 分）｜稱號「秀才」<br>
-      ・<strong>第三關（舉人試）</strong>：4 題｜18 秒/題｜答對 3 題過關｜每題 8 分（32 分）｜稱號「舉人」<br>
-      ・<strong>第四關（殿試）</strong>：2 題｜15 秒/題｜答對 2 題封<strong>狀元</strong>｜每題 21 分（42 分）
+  <!-- Main Content Container -->
+  <main class="flex-1 w-full max-w-5xl mx-auto px-4 pt-4 pb-28 md:pb-12">
+
+    <!-- ========================================== -->
+    <!-- TAB 1: LOG PRACTICE (COURT-SIDE QUICK TAP) -->
+    <!-- ========================================== -->
+    <section id="tab-log" class="tab-panel space-y-4">
+
+      <!-- Live Summary Strip -->
+      <div class="bg-gradient-to-r from-court-700 via-court-600 to-emerald-600 rounded-3xl p-4 sm:p-5 text-white shadow-lg shadow-court-700/20">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex h-2.5 w-2.5 rounded-full bg-ball-400 animate-pulse"></span>
+            <span class="text-xs font-bold uppercase tracking-wider text-court-100">Live Set Summary · 每組 10 球</span>
+          </div>
+          <button id="resetCountersBtn" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold text-white transition flex items-center gap-1">
+            <span>↺</span> <span>Reset</span>
+          </button>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="bg-white/15 backdrop-blur-sm rounded-2xl p-3 text-center border border-white/15">
+            <div id="liveTotal" class="text-2xl sm:text-4xl font-black leading-none">0<span class="text-base sm:text-xl font-bold text-court-200">/10</span></div>
+            <div class="text-[11px] sm:text-xs font-semibold text-court-100 mt-1">Shots (本組球數)</div>
+          </div>
+          <div class="bg-white/15 backdrop-blur-sm rounded-2xl p-3 text-center border border-white/15">
+            <div id="liveInPct" class="text-2xl sm:text-4xl font-black leading-none text-ball-400">0%</div>
+            <div class="text-[11px] sm:text-xs font-semibold text-court-100 mt-1">Total In (%)</div>
+          </div>
+          <div class="bg-white/15 backdrop-blur-sm rounded-2xl p-3 text-center border border-white/15">
+            <div id="liveTargetPct" class="text-2xl sm:text-4xl font-black leading-none">0%</div>
+            <div class="text-[11px] sm:text-xs font-semibold text-court-100 mt-1">Target Hit (%)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI VIDEO ANALYZER CARD (FILES API - UP TO 2GB) -->
+      <div class="bg-white rounded-3xl p-4 sm:p-5 border-2 border-indigo-200/80 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-1.5">
+              <span>🤖</span> AI 短片輔助數球
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700">Files API 最高 2GB</span>
+              <span id="aiKeyBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500">未設定 Key</span>
+            </h2>
+            <p class="text-xs text-slate-500 zh-hint">支援 200MB+ 原畫質練習短片（建議 Wi-Fi 環境上載），AI 初判後會自動填入下方數字</p>
+          </div>
+          <button id="openAiKeyBtn" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold border border-indigo-200 transition">
+            ⚙️ 設定 API Key
+          </button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+          <label for="aiVideoInput" class="flex-1 cursor-pointer border-2 border-dashed border-indigo-200 hover:border-indigo-400 bg-indigo-50/40 rounded-2xl px-4 py-3 text-center transition">
+            <div class="text-sm font-bold text-indigo-700" id="aiVideoLabel">🎥 點此選擇或拍攝練習短片（最高支援 2GB）</div>
+            <input type="file" id="aiVideoInput" accept="video/*" class="hidden" />
+          </label>
+          <button id="aiAnalyzeBtn" type="button" disabled
+            class="tap-card px-5 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm shadow-md shadow-indigo-600/20 transition disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none disabled:cursor-not-allowed shrink-0">
+            ✨ 開始 AI 判別
+          </button>
+        </div>
+
+        <!-- Video Preview & Progress -->
+        <div id="aiVideoPreviewWrap" class="hidden space-y-2">
+          <video id="aiVideoPreview" controls playsinline class="w-full max-h-64 rounded-2xl bg-slate-900"></video>
+          <div id="aiResultBox" class="hidden rounded-2xl bg-indigo-50 border border-indigo-200 p-3 text-xs text-indigo-900 space-y-1"></div>
+        </div>
+      </div>
+
+      <!-- 3 THUMB-FRIENDLY SHOT COUNTERS -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+        <!-- 1. Target Zone (命中目標) -->
+        <div class="bg-white rounded-3xl p-4 border-2 border-emerald-700/20 shadow-sm flex flex-col justify-between">
+          <div class="flex items-start justify-between gap-2 mb-2">
+            <div>
+              <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-emerald-800 text-white font-black text-sm mr-1">◎</span>
+              <span class="font-extrabold text-sm sm:text-base text-emerald-900">Target Zone</span>
+              <p class="text-[11px] font-medium text-emerald-700 mt-0.5 zh-hint">命中目標</p>
+            </div>
+            <input type="number" min="0" inputmode="numeric" id="inputTarget" value="0"
+              class="w-14 text-center font-black text-2xl text-emerald-900 bg-emerald-50 rounded-xl py-1 border border-emerald-200 focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+          <div class="flex gap-2 mt-1">
+            <button data-counter="target" data-delta="-1" class="counter-btn tap-card w-14 h-14 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-black text-xl border border-emerald-200 transition">
+              -1
+            </button>
+            <button data-counter="target" data-delta="1" class="counter-btn tap-card flex-1 h-14 rounded-2xl bg-emerald-800 hover:bg-emerald-900 text-white font-black text-2xl shadow-md shadow-emerald-900/20 transition">
+              +1
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. Good / In (界內) -->
+        <div class="bg-white rounded-3xl p-4 border-2 border-green-500/25 shadow-sm flex flex-col justify-between">
+          <div class="flex items-start justify-between gap-2 mb-2">
+            <div>
+              <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-green-500 text-white font-black text-sm mr-1">○</span>
+              <span class="font-extrabold text-sm sm:text-base text-green-800">Good / In</span>
+              <p class="text-[11px] font-medium text-green-600 mt-0.5 zh-hint">界內</p>
+            </div>
+            <input type="number" min="0" inputmode="numeric" id="inputGood" value="0"
+              class="w-14 text-center font-black text-2xl text-green-800 bg-green-50 rounded-xl py-1 border border-green-200 focus:outline-none focus:ring-2 focus:ring-green-500" />
+          </div>
+          <div class="flex gap-2 mt-1">
+            <button data-counter="good" data-delta="-1" class="counter-btn tap-card w-14 h-14 rounded-2xl bg-green-50 hover:bg-green-100 text-green-800 font-black text-xl border border-green-200 transition">
+              -1
+            </button>
+            <button data-counter="good" data-delta="1" class="counter-btn tap-card flex-1 h-14 rounded-2xl bg-green-500 hover:bg-green-600 text-white font-black text-2xl shadow-md shadow-green-500/25 transition">
+              +1
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. Net / Out (落網／界外) -->
+        <div class="bg-white rounded-3xl p-4 border-2 border-red-400/30 shadow-sm flex flex-col justify-between">
+          <div class="flex items-start justify-between gap-2 mb-2">
+            <div>
+              <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-red-500 text-white font-black text-xs mr-1">✕</span>
+              <span class="font-extrabold text-sm sm:text-base text-red-700">Net / Out</span>
+              <p class="text-[11px] font-medium text-red-500 mt-0.5 zh-hint">落網／界外</p>
+            </div>
+            <input type="number" min="0" inputmode="numeric" id="inputMiss" value="0"
+              class="w-14 text-center font-black text-2xl text-red-700 bg-red-50 rounded-xl py-1 border border-red-200 focus:outline-none focus:ring-2 focus:ring-red-500" />
+          </div>
+          <div class="flex gap-2 mt-1">
+            <button data-counter="miss" data-delta="-1" class="counter-btn tap-card w-14 h-14 rounded-2xl bg-red-50 hover:bg-red-100 text-red-700 font-black text-xl border border-red-200 transition">
+              -1
+            </button>
+            <button data-counter="miss" data-delta="1" class="counter-btn tap-card flex-1 h-14 rounded-2xl bg-red-500 hover:bg-red-600 text-white font-black text-2xl shadow-md shadow-red-500/25 transition">
+              +1
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Shot Type Selector (6 Sets Daily Limit) -->
+      <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-extrabold text-slate-900 text-sm sm:text-base">Shot Type <span class="text-xs font-bold text-court-700">(每日每項 6 組 × 10 球)</span></h2>
+            <p class="text-xs text-slate-500 zh-hint">擊球項目（滿 6 組後自動變灰鎖定）</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="logDate" class="text-xs font-bold text-slate-500">Date</label>
+            <input type="date" id="logDate"
+              class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-court-500" />
+          </div>
+        </div>
+
+        <div id="shotTypePills" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+      </div>
+
+      <!-- Drill / Ball Speed Selector -->
+      <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-3">
+        <div>
+          <h2 class="font-extrabold text-slate-900 text-sm sm:text-base">Drill / Ball Speed</h2>
+          <p class="text-xs text-slate-500 zh-hint">訓練方案 / 球速</p>
+        </div>
+        <div id="drillPills" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+      </div>
+
+      <!-- Notes & Save Button -->
+      <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-3">
+        <div>
+          <label for="logNotes" class="font-extrabold text-slate-900 text-sm sm:text-base block">Notes / Coach's tips (Optional)</label>
+          <p class="text-xs text-slate-500 zh-hint mb-2">本組小觀察（選填）</p>
+          <input type="text" id="logNotes" placeholder="e.g., Great follow-through! Keep racket head up..."
+            class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-court-500" />
+        </div>
+
+        <button id="saveSetBtn"
+          class="tap-card w-full py-4 px-6 rounded-2xl bg-court-600 hover:bg-court-700 text-white font-black text-base sm:text-lg shadow-lg shadow-court-600/30 transition flex items-center justify-center gap-2 disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none disabled:cursor-not-allowed">
+          <span>💾</span>
+          <span id="saveSetBtnText">Save Practice Set</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 2: STATS & CHARTS (DASHBOARD)          -->
+    <!-- ========================================== -->
+    <section id="tab-stats" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm">
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="filterFrom" class="block text-xs font-bold text-slate-500 mb-1">From</label>
+            <input type="date" id="filterFrom"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-court-500" />
+          </div>
+          <div>
+            <label for="filterTo" class="block text-xs font-bold text-slate-500 mb-1">To</label>
+            <input type="date" id="filterTo"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-court-500" />
+          </div>
+          <div class="col-span-2 sm:col-span-1">
+            <label for="filterDrill" class="block text-xs font-bold text-slate-500 mb-1">Drill / Ball Speed</label>
+            <select id="filterDrill"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-court-500">
+              <option value="ALL">All Drills</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-3">
+        <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm text-center">
+          <div id="kpiTotal" class="text-2xl sm:text-4xl font-black text-slate-900">0</div>
+          <div class="text-[11px] sm:text-xs font-bold text-slate-500 mt-1">Total Shots</div>
+        </div>
+        <div class="bg-emerald-50 rounded-3xl p-4 border border-emerald-200 shadow-sm text-center">
+          <div id="kpiInPct" class="text-2xl sm:text-4xl font-black text-court-700">0%</div>
+          <div class="text-[11px] sm:text-xs font-bold text-court-800 mt-1">Total In (%)</div>
+        </div>
+        <div class="bg-amber-50 rounded-3xl p-4 border border-amber-200 shadow-sm text-center">
+          <div id="kpiTargetPct" class="text-2xl sm:text-4xl font-black text-amber-700">0%</div>
+          <div class="text-[11px] sm:text-xs font-bold text-amber-800 mt-1">Target Hit (%)</div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">Shot Energy Bars (100% Stacked)</h2>
+            <p class="text-xs text-slate-500">綠色越長代表越穩！</p>
+          </div>
+          <div class="flex flex-wrap gap-2 text-[11px] font-bold">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-800"></span>◎ 命中目標</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-green-500"></span>○ 界內</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>✕ 落網／界外</span>
+          </div>
+        </div>
+        <div class="relative h-80 w-full">
+          <canvas id="stackedBarChart"></canvas>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+        <div class="mb-3">
+          <h2 class="text-base font-extrabold text-slate-900">Total In (%) vs Target Hit (%)</h2>
+          <p class="text-xs text-slate-500">Compare Forehand, Backhand & Serve scores side by side!</p>
+        </div>
+        <div class="relative h-72 w-full">
+          <canvas id="groupedColumnChart"></canvas>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+          <h2 class="text-base font-extrabold text-slate-900">Summary Table</h2>
+          <a href="https://docs.google.com/spreadsheets/d/1i0WXMnybW9S7zgGTCOvl6R6oB7GwSXSP90LVIGGXS4A/edit?usp=sharing" target="_blank" class="text-xs font-bold text-court-700 hover:underline">
+            打開 Google Sheet ↗
+          </a>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[600px]">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 text-xs font-bold border-b border-slate-200">
+                <th class="py-3 px-4">Shot Type</th>
+                <th class="py-3 px-2 text-center text-emerald-800">命中目標 (◎)</th>
+                <th class="py-3 px-2 text-center text-green-700">界內 (○)</th>
+                <th class="py-3 px-2 text-center text-red-600">落網／界外 (✕)</th>
+                <th class="py-3 px-2 text-center text-slate-900">Total</th>
+                <th class="py-3 px-3 text-center text-court-700 bg-court-50/60">Total In (%)</th>
+                <th class="py-3 px-3 text-center text-amber-700 bg-amber-50/60">Target Hit (%)</th>
+              </tr>
+            </thead>
+            <tbody id="summaryTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 3: PRACTICE HISTORY & CSV EXPORT       -->
+    <!-- ========================================== -->
+    <section id="tab-history" class="tab-panel hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">Practice History</h2>
+          <p class="text-xs text-slate-500" id="historyCount">0 saved sets</p>
+        </div>
+        <div class="flex gap-2">
+          <button id="exportCsvBtn"
+            class="px-4 py-2.5 rounded-2xl bg-court-600 hover:bg-court-700 text-white font-bold text-xs sm:text-sm shadow-sm transition flex items-center gap-1.5">
+            <span>⬇️</span> <span>Export CSV</span>
+          </button>
+          <button id="clearAllBtn"
+            class="px-3.5 py-2.5 rounded-2xl bg-red-50 hover:bg-red-100 text-red-600 font-bold text-xs sm:text-sm border border-red-200 transition">
+            Clear All
+          </button>
+        </div>
+      </div>
+
+      <div id="historyList" class="space-y-3"></div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_20px_rgba(0,0,0,0.05)] safe-pb">
+    <div class="grid grid-cols-3 gap-1 px-2 pt-2">
+      <button data-tab="log" class="nav-btn-mobile flex flex-col items-center justify-center py-2 rounded-2xl text-xs font-bold transition">
+        <span class="text-xl mb-0.5">🎾</span> <span>Log</span>
+      </button>
+      <button data-tab="stats" class="nav-btn-mobile flex flex-col items-center justify-center py-2 rounded-2xl text-xs font-bold transition">
+        <span class="text-xl mb-0.5">📊</span> <span>Stats</span>
+      </button>
+      <button data-tab="history" class="nav-btn-mobile flex flex-col items-center justify-center py-2 rounded-2xl text-xs font-bold transition">
+        <span class="text-xl mb-0.5">🕒</span> <span>History</span>
+      </button>
     </div>
+  </nav>
 
-    <button class="btn btn-primary" onclick="startSelectedMode()">開始挑戰</button>
-    <button class="btn btn-outline" onclick="loadQuestionsFromSheet()">🔄 重新從 Google Sheet 同步題庫</button>
-  </div>
+  <script>
+    Chart.register(ChartDataLabels);
 
-  <!-- 2. 選擇題畫面（科舉闖關 & 連擊擂台共用） -->
-  <div id="gameScreen" class="screen">
-    <div class="hud">
-      <div><div class="hud-label">當前關卡</div><div class="hud-val" id="hudLevel">第一關</div></div>
-      <div><div class="hud-label">進度 / 達標</div><div class="hud-val" id="hudProgress">1/8</div></div>
-      <div><div class="hud-label" id="hudScoreLabel">累計總分</div><div class="hud-val" id="hudScore">0 分</div></div>
-    </div>
-    <div class="timer-wrap"><div class="timer-bar" id="timerBar"></div></div>
-    <div class="timer-text" id="timerText">剩餘 25 秒</div>
-    <div class="question-card" id="questionText">題目載入中...</div>
-    <div class="options-grid" id="optionsGrid"></div>
-    <div class="feedback-bar" id="feedbackBar"></div>
-  </div>
+    // =========================================
+    // CONFIG
+    // =========================================
+    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyXHpZU4YPAM7h8kcExRKMMICMAvlg5Ar73C_8SeenIWqZX1S-CljD7Xv1gzAElC5cHQw/exec';
+    const STORAGE_KEY = 'tennis_practice_log_v2';
+    const AI_KEY_STORAGE = 'tennis_gemini_api_key_v1';
+    const MAX_SETS_PER_DAY = 6;
+    const SHOTS_PER_SET = 10;
+    const MAX_FILE_API_BYTES = 2 * 1024 * 1024 * 1024; // 2 GB
 
-  <!-- 3. 字詞配對畫面 -->
-  <div id="matchScreen" class="screen">
-    <div class="hud hud-4">
-      <div><div class="hud-label">關卡進度</div><div class="hud-val" id="matchProgress">第一關 (0/6)</div></div>
-      <div><div class="hud-label">生命值</div><div class="hud-val hearts" id="matchLives">❤️❤️❤️❤️❤️</div></div>
-      <div><div class="hud-label">得分</div><div class="hud-val" id="matchScore">0 分</div></div>
-      <div><div class="hud-label">剩餘機會</div><div class="hud-val" id="matchLivesNum">5 次</div></div>
-    </div>
-    <p style="text-align:center; font-size:13px; color:var(--ink-light); margin-bottom:8px;">先點擊左方「詩句字詞」，再點擊右方對應的「語譯」（每關 5 次失誤機會，用完即結束登分）</p>
-    <div class="match-board">
-      <div class="match-col" id="matchLeft"></div>
-      <div class="match-col" id="matchRight"></div>
-    </div>
-    <div class="feedback-bar" id="matchFeedback"></div>
-  </div>
+    const SHOT_TYPES = [
+      { id: 'Forehand (Down the line)', short: 'FH (Line)', zh: '正手（直線）' },
+      { id: 'Backhand (Down the line)', short: 'BH (Line)', zh: '反手（直線）' },
+      { id: 'Forehand (Cross-court)', short: 'FH (Cross)', zh: '正手（斜線）' },
+      { id: 'Backhand (Cross-court)', short: 'BH (Cross)', zh: '反手（斜線）' },
+      { id: 'Forehand & Backhand (Moving)', short: 'FH/BH Moving', zh: '正反手交替移動' },
+      { id: 'Serve (Left / Ad)', short: 'Serve (L)', zh: '開波（左邊開）' },
+      { id: 'Serve (Right / Deuce)', short: 'Serve (R)', zh: '開波（右邊開）' }
+    ];
 
-  <!-- 4. 水墨翻牌畫面 -->
-  <div id="flipScreen" class="screen">
-    <div class="hud hud-4">
-      <div><div class="hud-label">關卡進度</div><div class="hud-val" id="flipProgress">第一關 (0/3)</div></div>
-      <div><div class="hud-label">生命值</div><div class="hud-val hearts" id="flipLives">❤️❤️❤️❤️❤️</div></div>
-      <div><div class="hud-label">得分</div><div class="hud-val" id="flipScore">0 分</div></div>
-      <div><div class="hud-label">翻牌步數</div><div class="hud-val" id="flipMoves">0 步</div></div>
-    </div>
-    <p style="text-align:center; font-size:13px; color:var(--ink-light); margin-bottom:8px;">翻開兩張牌配成一對！（每關 5 次失誤機會，用完即結束登分）</p>
-    <div class="flip-grid" id="flipGrid"></div>
-    <div class="feedback-bar" id="flipFeedback"></div>
-    <button class="btn btn-outline" id="flipCoverBtn" onclick="coverMismatchedCards()" style="display:none; margin-top:10px;">按一下立即蓋回牌面</button>
-  </div>
+    const DRILLS = [
+      { id: 'Hand Feed (Easy)', zh: '原地輕拋球' },
+      { id: 'Net Feed (Slow)', zh: '網前餵球（慢）' },
+      { id: 'Moving Drill', zh: '移動回位餵球' },
+      { id: 'Rally / Serve', zh: '對抽／發球練習' }
+    ];
 
-  <!-- 5. 限時疾答畫面（是非判斷題） -->
-  <div id="speedScreen" class="screen">
-    <div class="hud hud-4">
-      <div><div class="hud-label">當前等級</div><div class="hud-val" id="speedLevel">第一級</div></div>
-      <div><div class="hud-label">題目進度</div><div class="hud-val" id="speedProgress">1/8</div></div>
-      <div><div class="hud-label">抽題範圍</div><div class="hud-val" id="speedScope">單篇</div></div>
-      <div><div class="hud-label">累計總分</div><div class="hud-val" id="speedScore">0 分</div></div>
-    </div>
-    <div class="timer-wrap"><div class="timer-bar" id="speedTimerBar"></div></div>
-    <div class="timer-text" id="speedTimerText">剩餘 25.0 秒</div>
-    <div class="question-card" id="speedCard"></div>
-    <div class="tf-grid">
-      <button class="tf-btn tf-true" id="speedTrueBtn" onclick="answerSpeed(true)">⭕ 正確</button>
-      <button class="tf-btn tf-false" id="speedFalseBtn" onclick="answerSpeed(false)">❌ 錯誤</button>
-    </div>
-    <div class="feedback-bar" id="speedFeedback"></div>
-  </div>
+    let records = [];
+    let selectedShotType = SHOT_TYPES[0].id;
+    let selectedDrill = DRILLS[0].id;
+    let showZhHints = true;
+    let stackedChartInstance = null;
+    let columnChartInstance = null;
+    let confirmCallback = null;
+    let selectedVideoFile = null;
+    let videoObjectUrl = null;
 
-  <!-- 6. 詞海尋蹤畫面（2x2 -> 5x5 挑錯字） -->
-  <div id="gridScreen" class="screen">
-    <div class="hud hud-4">
-      <div><div class="hud-label">當前等級</div><div class="hud-val" id="gridLevel">第一級 (2×2)</div></div>
-      <div><div class="hud-label">題目進度</div><div class="hud-val" id="gridProgress">1/8</div></div>
-      <div><div class="hud-label">抽題範圍</div><div class="hud-val" id="gridScope">單篇</div></div>
-      <div><div class="hud-label">累計總分</div><div class="hud-val" id="gridScore">0 分</div></div>
-    </div>
-    <div class="timer-wrap"><div class="timer-bar" id="gridTimerBar"></div></div>
-    <div class="timer-text" id="gridTimerText">剩餘 25.0 秒</div>
-    <p style="text-align:center; font-size:13px; color:var(--ink-light); margin-bottom:6px;">找出唯一配對<strong>錯誤</strong>的一格！（所有等級時間維持 25 秒）</p>
-    <div class="grid-board" id="gridBoard"></div>
-    <div class="feedback-bar" id="gridFeedback"></div>
-  </div>
-
-  <!-- 7. 詩句填空畫面（點選歸位） -->
-  <div id="clozeScreen" class="screen">
-    <div class="hud hud-4">
-      <div><div class="hud-label">當前等級</div><div class="hud-val" id="clozeLevel">第一級</div></div>
-      <div><div class="hud-label">題目進度</div><div class="hud-val" id="clozeProgress">1/8</div></div>
-      <div><div class="hud-label">抽題範圍</div><div class="hud-val" id="clozeScope">單篇</div></div>
-      <div><div class="hud-label">累計總分</div><div class="hud-val" id="clozeScore">0 分</div></div>
-    </div>
-    <div class="timer-wrap"><div class="timer-bar" id="clozeTimerBar"></div></div>
-    <div class="timer-text" id="clozeTimerText">剩餘 25.0 秒</div>
-    <div class="question-card" id="clozeCard"></div>
-    <div class="cloze-options" id="clozeOptions"></div>
-    <div class="feedback-bar" id="clozeFeedback"></div>
-  </div>
-
-  <!-- 8. 關卡過渡畫面 -->
-  <div id="stageScreen" class="screen stage-modal">
-    <div class="stage-badge" id="stageBadge">過關！</div>
-    <h2 id="stageTitle" style="margin-bottom: 10px;">恭喜晉級</h2>
-    <p id="stageDesc" style="margin-bottom: 20px; color: var(--ink-light); line-height: 1.7;"></p>
-    <button class="btn btn-primary" id="stageNextBtn">進入下一關</button>
-  </div>
-
-  <!-- 9. 結算畫面 -->
-  <div id="resultScreen" class="screen" style="text-align: center;">
-    <div class="stage-badge" id="finalTitleBadge" style="background: var(--red);">稱號</div>
-    <h2 id="finalStudentInfo" style="margin-bottom: 4px; font-size:18px;"></h2>
-    <p id="finalEmailInfo" style="font-size: 12px; color: var(--ink-light); margin-bottom: 6px;"></p>
-    <p id="finalTotalScore" style="font-size: 26px; font-weight: 900; color: var(--red); margin-bottom: 8px;"></p>
-
-    <table class="score-table" id="examScoreTable">
-      <thead>
-        <tr><th>第一關</th><th>第二關</th><th>第三關</th><th>第四關</th><th>答對總數</th></tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td id="resL1">0</td><td id="resL2">0</td><td id="resL3">0</td><td id="resL4">0</td><td id="resCorrect">0</td>
-        </tr>
-      </tbody>
-    </table>
-
-    <div class="status-pill" id="uploadStatus">正在同步成績至老師試算表...</div>
-
-    <button class="btn btn-secondary" id="resyncScoreBtn" onclick="uploadScore(true)">🔄 重新同步成績</button>
-    <button class="btn btn-outline" onclick="downloadCSV()">📥 下載 CSV 成績表（備份）</button>
-    <button class="btn btn-primary" style="margin-top: 10px;" onclick="backToStart()">返回主目錄再戰</button>
-
-    <div id="wrongSection" style="display:none; margin-top: 16px; text-align: left;">
-      <strong style="font-size: 14px;">📝 本局錯題錦囊：</strong>
-      <div class="wrong-list" id="wrongList"></div>
-    </div>
-  </div>
-  <!-- 10. 全校積分榜（每項小遊戲前五名） -->
-  <div id="leaderboardScreen" class="screen">
-    <h2 style="text-align:center; font-size:20px; margin-bottom:4px;">🏆 墨林金榜・各遊戲前五名</h2>
-    <p id="lbStatus" style="text-align:center; font-size:12.5px; color:var(--jade); font-weight:700; margin-bottom:10px;">⏳ 正在讀取最新排名...</p>
-    <div id="lbGrid" class="lb-grid"></div>
-    <button class="btn btn-secondary" onclick="loadLeaderboard(true)">🔄 重新整理積分榜</button>
-    <button class="btn btn-outline" onclick="backToStart()">返回主目錄</button>
-  </div>
-</div>
-
-<script>
-  // ====== 【重要設定區】 ======
-  const QUESTION_API_URL = "https://script.google.com/macros/s/AKfycbwRV7wajuVa24lNmgThZkgD2QlVmyElAS4dhqSL2Qz7NWYvyLmEmmwCgi25A1UmwYRR/exec";
-  const SCORE_API_URL = "https://script.google.com/macros/s/AKfycbyRaa-EgT2ejVTAuxGEyVoFsZg7Ly2-lzkF5uKlHSB2CkgK_C0zY0j9FTTduNBBucbL7w/exec";
-  // ===========================
-
-  const MAX_LIVES = 5;
-
-  const FALLBACK_BANK = {
-    "山居秋暝": [
-      { term: "「山居秋暝」暝", q: "「山居秋暝」中「暝」字的語譯是什麼？", options: ["清晨時候", "正午時候", "深夜時候", "黃昏時候"], ans: 3 },
-      { term: "「空山新雨後」空", q: "「空山新雨後」中「空」字的語譯是什麼？", options: ["空洞無物", "空曠寂靜", "天空", "空虛"], ans: 1 },
-      { term: "「空山新雨後」新", q: "「空山新雨後」中「新」字的語譯是什麼？", options: ["嶄新", "新奇", "剛剛、新近", "重新"], ans: 2 },
-      { term: "「天氣晚來秋」晚", q: "「天氣晚來秋」中「晚」字的語譯是什麼？", options: ["深夜", "遲到", "晚年", "傍晚"], ans: 3 },
-      { term: "「明月松間照」間", q: "「明月松間照」中「間」字的語譯是什麼？", options: ["房間", "之間、當中", "時間", "間隔"], ans: 1 },
-      { term: "「清泉石上流」清", q: "「清泉石上流」中「清」字的語譯是什麼？", options: ["清冷", "清楚", "清靜", "清澈"], ans: 3 },
-      { term: "「竹喧歸浣女」喧", q: "「竹喧歸浣女」中「喧」字的語譯是什麼？", options: ["吵架聲", "喧鬧聲、談笑聲", "哭喊聲", "歌唱聲"], ans: 1 },
-      { term: "「竹喧歸浣女」浣", q: "「竹喧歸浣女」中「浣」字的語譯是什麼？", options: ["編織", "採摘", "烹飪", "洗滌、洗衣"], ans: 3 },
-      { term: "「蓮動下漁舟」下", q: "「蓮動下漁舟」中「下」字的語譯是什麼？", options: ["沉下", "下船", "下面", "順流而下"], ans: 3 },
-      { term: "「隨意春芳歇」歇", q: "「隨意春芳歇」中「歇」字的語譯是什麼？", options: ["休息", "停止", "凋謝、消逝", "呼喊"], ans: 2 }
-    ],
-    "月下獨酌": [
-      { term: "「月下獨酌」酌", q: "「月下獨酌」中「酌」字的語譯是什麼？", options: ["斟酌", "飲酒", "倒水", "品茶"], ans: 1 },
-      { term: "「花間一壺酒」間", q: "「花間一壺酒」中「間」字的語譯是什麼？", options: ["房間", "當中、叢中", "時間", "間隔"], ans: 1 },
-      { term: "「獨酌無相親」親", q: "「獨酌無相親」中「親」字的語譯是什麼？", options: ["親戚", "父母", "親近的人", "親吻"], ans: 2 },
-      { term: "「月既不解飲」既", q: "「月既不解飲」中「既」字的語譯是什麼？", options: ["既然、已經", "即使", "既定", "既而"], ans: 0 },
-      { term: "「月既不解飲」解", q: "「月既不解飲」中「解」字的語譯是什麼？", options: ["解開", "解釋", "懂得、理解", "解除"], ans: 2 },
-      { term: "「影徒隨我身」徒", q: "「影徒隨我身」中「徒」字的語譯是什麼？", options: ["徒弟", "徒步", "徒然、白白地", "叛徒"], ans: 2 },
-      { term: "「暫伴月將影」將", q: "「暫伴月將影」中「將」字的語譯是什麼？", options: ["將要", "將軍", "和、與", "拿著"], ans: 2 },
-      { term: "「行樂須及春」及", q: "「行樂須及春」中「及」字的語譯是什麼？", options: ["及格", "趕上、趁著", "以及", "達到"], ans: 1 },
-      { term: "「我舞影零亂」零", q: "「我舞影零亂」中「零」字的語譯是什麼？", options: ["零碎、散亂", "零星", "零落", "數字零"], ans: 0 },
-      { term: "「相期邈雲漢」漢", q: "「相期邈雲漢」中「漢」字的語譯是什麼？", options: ["男子漢", "漢朝", "銀河", "漢水"], ans: 2 }
-    ]
-  };
-
-  // 原有「科舉闖關」設定（滿分 100 分：8×1 + 6×3 + 4×8 + 2×21 = 100）
-  const LEVELS = [
-    { name: "第一關", rank: "童生試", count: 8, time: 25, pass: 4, points: 1,  passTitle: "童生" },
-    { name: "第二關", rank: "秀才試", count: 6, time: 20, pass: 4, points: 3,  passTitle: "秀才" },
-    { name: "第三關", rank: "舉人試", count: 4, time: 18, pass: 3, points: 8,  passTitle: "舉人" },
-    { name: "第四關", rank: "殿試",   count: 2, time: 15, pass: 2, points: 21, passTitle: "狀元" }
-  ];
-
-  // 新模式統一四級設定（滿分 100 分：8×1 + 6×3 + 4×8 + 3×14 = 100）
-  const NEW_MODE_LEVELS = [
-    { name: "第一級", topicCount: 1, count: 8, time: 25, points: 1,  gridSize: 2, passTitle: "童生" },
-    { name: "第二級", topicCount: 2, count: 6, time: 22, points: 3,  gridSize: 3, passTitle: "秀才" },
-    { name: "第三級", topicCount: 4, count: 4, time: 19, points: 8,  gridSize: 4, passTitle: "舉人" },
-    { name: "第四級", topicCount: 6, count: 3, time: 16, points: 14, gridSize: 5, passTitle: "狀元" }
-  ];
-  const NEW_MODE_MAX_SCORE = 100;
-
-  // 「字詞配對」設定（滿分 100 分：6×1 + 8×2 + 10×3 + 12×4 = 100）
-  const MATCH_LEVELS = [
-    { name: "第一關", pairs: 6,  points: 1, passTitle: "配對童生" },
-    { name: "第二關", pairs: 8,  points: 2, passTitle: "配對秀才" },
-    { name: "第三關", pairs: 10, points: 3, passTitle: "配對舉人" },
-    { name: "第四關", pairs: 12, points: 4, passTitle: "配對狀元" }
-  ];
-
-  // 「水墨翻牌」設定（滿分 100 分：3×2 + 4×4 + 5×6 + 6×8 = 100）
-  const FLIP_LEVELS = [
-    { name: "第一關", cards: 6,  pairs: 3, points: 2, passTitle: "記憶童生" },
-    { name: "第二關", cards: 8,  pairs: 4, points: 4, passTitle: "記憶秀才" },
-    { name: "第三關", cards: 10, pairs: 5, points: 6, passTitle: "記憶舉人" },
-    { name: "第四關", cards: 12, pairs: 6, points: 8, passTitle: "記憶狀元" }
-  ];
-
-  let questionBank = {};
-  let clozeBank = {}; // 專門存放「詩句填空」分頁的背默原文題庫
-  let studentList = [];
-  let selectedMode = "exam";
-  let isMuted = false;
-  let audioCtx = null;
-
-  let state = {
-    email: "", className: "", studentId: "", studentName: "",
-    topicLabel: "", mode: "exam", selectedTopics: [],
-    pool: [], poolCursor: 0,
-    levelIdx: 0, qIdxInLevel: 0, currentLevelQuestions: [],
-    levelCorrect: 0, levelScores: [0, 0, 0, 0],
-    totalCorrect: 0, totalScore: 0,
-    streakCount: 0, maxStreak: 0,
-    highestTitle: "落第生", levelReached: "第一關", status: "未達標",
-    wrongItems: [], timer: null, answered: false
-  };
-
-  let matchState = { levelIdx: 0, pairs: [], selectedLeft: null, matchedCount: 0, lives: MAX_LIVES, locked: false };
-  let flipState = { levelIdx: 0, cards: [], flipped: [], matchedPairs: 0, moves: 0, totalPairs: 3, lives: MAX_LIVES, lock: false, gameOverPending: false, mismatchTimer: null, mismatchCountdown: null };
-  let speedState = { isTrue: true, shownMeaning: "", correctMeaning: "", qObj: null };
-  let gridState = { wrongIndex: 0, cells: [], timer: null, answered: false };
-  let clozeState = { qObj: null, correctText: "", answered: false, timer: null };
-
-  function renderHearts(lives) {
-    return "❤️".repeat(Math.max(0, lives)) + "🖤".repeat(Math.max(0, MAX_LIVES - lives));
-  }
-
-  function playTone(freq, duration, type = "sine") {
-    if (isMuted) return;
-    try {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = type;
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.11, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + duration);
-    } catch (e) {}
-  }
-
-  function toggleMute() {
-    isMuted = !isMuted;
-    document.getElementById("muteBtn").textContent = isMuted ? "🔇 音效：關" : "🔊 音效：開";
-  }
-
-  function shuffle(arr) {
-    const a = arr.slice();
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
+    // =========================================
+    // UTILITIES
+    // =========================================
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset();
+      const local = new Date(now.getTime() - offset * 60000);
+      return local.toISOString().slice(0, 10);
     }
-    return a;
-  }
 
-  function showScreen(id) {
-    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
-    document.getElementById(id).classList.add("active");
-    document.getElementById("homeBtn").style.display = (id === "startScreen") ? "none" : "inline-block";
-  }
-
-  function getShortTerm(item) {
-    if (item.term) return item.term;
-    const m = item.q.match(/「([^」]+)」中「([^」]+)」/);
-    return m ? `「${m[1]}」${m[2]}` : item.q.slice(0, 10);
-  }
-
-  // 依據新模式等級，僅從勾選的篇章範圍內抽取 1 / 2 / 4 / 6 篇（不會自動擴大到未勾選的篇章）
-  function buildLevelPool(levelIdx, minNeeded = 1) {
-    const lv = NEW_MODE_LEVELS[levelIdx];
-    const availableTopics = state.selectedTopics.length > 0 ? state.selectedTopics : Object.keys(questionBank);
-    const chosenTopics = shuffle(availableTopics).slice(0, Math.min(lv.topicCount, availableTopics.length));
-    let pool = [];
-    chosenTopics.forEach(t => {
-      (questionBank[t] || []).forEach(item => pool.push(Object.assign({ topic: t }, item)));
-    });
-    if (pool.length === 0) {
-      pool = state.pool.slice();
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
     }
-    // 確保足夠題目（尤其是 5x5 九宮格挑錯字需要 25 題）
-    let expanded = shuffle(pool);
-    while (expanded.length < minNeeded) {
-      expanded = expanded.concat(shuffle(pool));
-    }
-    const scopeText = `${chosenTopics.length} 篇`;
-    return { pool: expanded, scopeText };
-  }
 
-  // 專門為「詩句填空」分頁建立依等級抽題的題庫池（優先使用 clozeBank）
-  function buildClozeLevelPool(levelIdx, minNeeded = 1) {
-    const lv = NEW_MODE_LEVELS[levelIdx];
-    const clozeTopics = Object.keys(clozeBank);
-    // 若雲端有載入「詩句填空」專屬分頁，則優先使用
-    if (clozeTopics.length > 0) {
-      // 盡量對應使用者勾選的篇章（支援完全比對或包含關係）
-      let matchedTopics = clozeTopics.filter(ct =>
-        state.selectedTopics.some(st => ct === st || ct.includes(st) || st.includes(ct))
-      );
-      if (matchedTopics.length === 0) {
-        matchedTopics = clozeTopics; // 若篇章名稱對不上，則從整個詩句填空分頁抽題
-      }
-      const chosenTopics = shuffle(matchedTopics).slice(0, Math.min(lv.topicCount, matchedTopics.length));
-      let pool = [];
-      chosenTopics.forEach(t => {
-        (clozeBank[t] || []).forEach(item => pool.push(Object.assign({ topic: t }, item)));
+    function showToast(msg, icon = '✅') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      document.getElementById('toastIcon').textContent = icon;
+      toast.classList.remove('opacity-0', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2800);
+    }
+
+    function setSyncStatus(mode, text) {
+      const el = document.getElementById('syncStatus');
+      if (mode === 'ok') el.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700';
+      else if (mode === 'syncing') el.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700';
+      else if (mode === 'err') el.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700';
+      else el.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500';
+      el.textContent = text;
+    }
+
+    function openConfirm(title, body, onOk) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmBody').textContent = body;
+      const modal = document.getElementById('confirmModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      confirmCallback = onOk;
+    }
+
+    function closeConfirm() {
+      const modal = document.getElementById('confirmModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      confirmCallback = null;
+    }
+
+    // =========================================
+    // AI VIDEO ANALYZER (GEMINI FILES API)
+    // =========================================
+    function getAiKey() {
+      try { return (localStorage.getItem(AI_KEY_STORAGE) || '').trim(); } catch { return ''; }
+    }
+
+    function updateAiKeyBadge() {
+      const badge = document.getElementById('aiKeyBadge');
+      const hasKey = !!getAiKey();
+      badge.textContent = hasKey ? '已設定 Key' : '未設定 Key';
+      badge.className = hasKey
+        ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700'
+        : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500';
+    }
+
+    async function uploadFileToGeminiFilesApi(file, apiKey, onProgress) {
+      const mimeType = file.type || 'video/mp4';
+      const fileSize = file.size;
+
+      // Step 1: Start resumable upload session
+      const initUrl = `https://generativelanguage.googleapis.com/upload/v1beta/files?key=${encodeURIComponent(apiKey)}`;
+      const initRes = await fetch(initUrl, {
+        method: 'POST',
+        headers: {
+          'X-Goog-Upload-Protocol': 'resumable',
+          'X-Goog-Upload-Command': 'start',
+          'X-Goog-Upload-Header-Content-Length': String(fileSize),
+          'X-Goog-Upload-Header-Content-Type': mimeType,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          file: { display_name: file.name || `tennis_${Date.now()}.mp4` }
+        })
       });
-      if (pool.length > 0) {
-        let expanded = shuffle(pool);
-        while (expanded.length < minNeeded) {
-          expanded = expanded.concat(shuffle(pool));
-        }
-        return { pool: expanded, scopeText: `${chosenTopics.length} 篇`, isDedicated: true };
+
+      if (!initRes.ok) {
+        const errText = await initRes.text().catch(() => '');
+        throw new Error(`初始化上載失敗 (${initRes.status})：${errText || '請檢查 API Key 或 VPN 連線'}`);
       }
-    }
-    // 備用：若尚未部署 clozeBank，退回原本的語譯題庫
-    const fallback = buildLevelPool(levelIdx, minNeeded);
-    return Object.assign({ isDedicated: false }, fallback);
-  }
 
-  // ===== 學生名單下拉選單 & localStorage 記憶 =====
-  function renderStudentDropdown(isError = false) {
-    const wrap = document.getElementById("studentDropdownWrap");
-    const loadingWrap = document.getElementById("studentLoadingWrap");
-    const loadingText = document.getElementById("studentLoadingText");
-    const spinner = document.getElementById("studentSpinner");
-    const sel = document.getElementById("studentSelect");
+      const uploadUrl = initRes.headers.get('X-Goog-Upload-URL') || initRes.headers.get('x-goog-upload-url');
+      if (!uploadUrl) {
+        throw new Error('伺服器未回傳上載網址（X-Goog-Upload-URL）');
+      }
 
-    if (studentList && studentList.length > 0) {
-      sel.innerHTML = `<option value="">-- 請選擇你的學校電郵 --</option>`;
-      studentList.forEach((s, idx) => {
-        const opt = document.createElement("option");
-        opt.value = idx;
-        opt.textContent = `${s.email} (${s.className}-${s.studentId} ${s.studentName})`;
-        sel.appendChild(opt);
+      // Step 2: Upload actual video bytes directly (no base64 memory spike!)
+      if (onProgress) onProgress(`正在上傳影片 (${(fileSize / (1024 * 1024)).toFixed(1)} MB) 至 Google 雲端，請勿關閉網頁…`);
+      const uploadRes = await fetch(uploadUrl, {
+        method: 'POST',
+        headers: {
+          'X-Goog-Upload-Offset': '0',
+          'X-Goog-Upload-Command': 'upload, finalize',
+          'Content-Type': mimeType
+        },
+        body: file
       });
-      wrap.style.display = "block";
-      loadingWrap.style.display = "none";
-    } else {
-      wrap.style.display = "none";
-      loadingWrap.style.display = "flex";
-      if (isError) {
-        spinner.style.display = "none";
-        loadingText.textContent = "⚠️ 無法載入學生名單，請點擊下方「重新從 Google Sheet 同步題庫」再試。";
-      } else {
-        spinner.style.display = "block";
-        loadingText.textContent = "正在載入學生資料與名單，請稍候...";
+
+      const uploadData = await uploadRes.json().catch(() => ({}));
+      if (!uploadRes.ok || !uploadData.file) {
+        throw new Error(uploadData?.error?.message || `影片上載失敗 (${uploadRes.status})`);
       }
-    }
-  }
 
-  function onSelectStudent() {
-    const idx = document.getElementById("studentSelect").value;
-    const preview = document.getElementById("studentPreview");
-    if (idx === "" || !studentList[idx]) {
-      preview.style.display = "none";
-      return;
-    }
-    const s = studentList[idx];
-    document.getElementById("studentEmail").value = s.email;
-    document.getElementById("className").value = s.className;
-    document.getElementById("studentId").value = s.studentId;
-    document.getElementById("studentName").value = s.studentName;
-    preview.textContent = `✅ 已自動帶入：${s.className} (${s.studentId}) ${s.studentName}`;
-    preview.style.display = "block";
-  }
-
-  function loadSavedUser() {
-    try {
-      const raw = localStorage.getItem("ink_game_user");
-      if (!raw) return;
-      const u = JSON.parse(raw);
-      if (u && u.email && u.studentName) {
-        document.getElementById("studentEmail").value = u.email;
-        document.getElementById("className").value = u.className;
-        document.getElementById("studentId").value = u.studentId;
-        document.getElementById("studentName").value = u.studentName;
-        document.getElementById("savedUserLabel").textContent = `${u.className} (${u.studentId}) ${u.studentName}`;
-        document.getElementById("savedUserEmail").textContent = u.email;
-        document.getElementById("savedUserCard").style.display = "flex";
-        document.getElementById("loginForm").style.display = "none";
-      }
-    } catch (e) {}
-  }
-
-  function logoutUser() {
-    localStorage.removeItem("ink_game_user");
-    document.getElementById("savedUserCard").style.display = "none";
-    document.getElementById("loginForm").style.display = "block";
-    document.getElementById("studentPreview").style.display = "none";
-    document.getElementById("studentSelect").value = "";
-  }
-
-  // ===== 篇章多選目錄 =====
-  function renderTopicGrid() {
-    const grid = document.getElementById("topicGrid");
-    grid.innerHTML = "";
-    Object.keys(questionBank).forEach(t => {
-      const label = document.createElement("label");
-      label.className = "topic-chip selected";
-      const displayTitle = t.includes("《") ? t : `《${t}》`;
-      label.innerHTML = `<input type="checkbox" value="${t}" checked> <span>${displayTitle} (${questionBank[t].length})</span>`;
-      const cb = label.querySelector("input");
-      cb.addEventListener("change", () => label.classList.toggle("selected", cb.checked));
-      grid.appendChild(label);
-    });
-  }
-
-  function toggleAllTopics(checked) {
-    document.querySelectorAll("#topicGrid .topic-chip").forEach(chip => {
-      const cb = chip.querySelector("input");
-      cb.checked = checked;
-      chip.classList.toggle("selected", checked);
-    });
-  }
-
-  function selectMode(mode) {
-    selectedMode = mode;
-    document.querySelectorAll(".mode-card").forEach(c => c.classList.toggle("active", c.dataset.mode === mode));
-    const rules = document.getElementById("modeRules");
-    if (mode === "exam") {
-      rules.innerHTML = `<strong>📜 科舉闖關（選擇題｜滿分 100 分）：</strong><br>
-・<strong>第一關（童生試）</strong>：8 題｜25 秒/題｜答對 4 題過關｜每題 1 分（8 分）｜稱號「童生」<br>
-・<strong>第二關（秀才試）</strong>：6 題｜20 秒/題｜答對 4 題過關｜每題 3 分（18 分）｜稱號「秀才」<br>
-・<strong>第三關（舉人試）</strong>：4 題｜18 秒/題｜答對 3 題過關｜每題 8 分（32 分）｜稱號「舉人」<br>
-・<strong>第四關（殿試）</strong>：2 題｜15 秒/題｜答對 2 題過關｜每題 21 分（42 分）｜稱號「狀元」`;
-    } else if (mode === "match") {
-      rules.innerHTML = `<strong>🔗 字詞配對（配對題｜滿分 100 分｜每關 5 條生命值）：</strong><br>
-・<strong>第一關</strong>：6 個配對｜5 條生命值｜每對 1 分（6 分）｜稱號「配對童生」<br>
-・<strong>第二關</strong>：8 個配對｜5 條生命值｜每對 2 分（16 分）｜稱號「配對秀才」<br>
-・<strong>第三關</strong>：10 個配對｜5 條生命值｜每對 3 分（30 分）｜稱號「配對舉人」<br>
-・<strong>第四關</strong>：12 個配對｜5 條生命值｜每對 4 分（48 分）｜稱號「配對狀元」`;
-    } else if (mode === "flip") {
-      rules.innerHTML = `<strong>🂠 水墨翻牌（記憶配對｜滿分 100 分｜每關 5 條生命值）：</strong><br>
-・<strong>第一關</strong>：6 張牌（3 對）｜5 條生命值｜每對 2 分（6 分）｜稱號「記憶童生」<br>
-・<strong>第二關</strong>：8 張牌（4 對）｜5 條生命值｜每對 4 分（16 分）｜稱號「記憶秀才」<br>
-・<strong>第三關</strong>：10 張牌（5 對）｜5 條生命值｜每對 6 分（30 分）｜稱號「記憶舉人」<br>
-・<strong>第四關</strong>：12 張牌（6 對）｜5 條生命值｜每對 8 分（48 分）｜稱號「記憶狀元」`;
-    } else if (mode === "speed") {
-      rules.innerHTML = `<strong>⚡ 限時疾答（是非判斷｜滿分 100 分）：</strong><br>
-・<strong>第一級</strong>：單篇｜8 題｜25 秒/題｜每題 1 分（8 分）｜稱號「疾答童生」<br>
-・<strong>第二級</strong>：2 篇｜6 題｜22 秒/題｜每題 3 分（18 分）｜稱號「疾答秀才」<br>
-・<strong>第三級</strong>：4 篇｜4 題｜19 秒/題｜每題 8 分（32 分）｜稱號「疾答舉人」<br>
-・<strong>第四級</strong>：6 篇｜3 題｜16 秒/題｜每題 14 分（42 分）｜稱號「疾答狀元」`;
-    } else if (mode === "grid") {
-      rules.innerHTML = `<strong>🔍 詞海尋蹤（挑錯字｜滿分 100 分｜全級維持 25 秒/題）：</strong><br>
-・<strong>第一級（2×2）</strong>：單篇｜8 題｜25 秒/題｜每題 1 分（8 分）｜稱號「尋蹤童生」<br>
-・<strong>第二級（3×3）</strong>：2 篇｜6 題｜25 秒/題｜每題 3 分（18 分）｜稱號「尋蹤秀才」<br>
-・<strong>第三級（4×4）</strong>：4 篇｜4 題｜25 秒/題｜每題 8 分（32 分）｜稱號「尋蹤舉人」<br>
-・<strong>第四級（5×5）</strong>：6 篇｜3 題｜25 秒/題｜每題 14 分（42 分）｜稱號「尋蹤狀元」`;
-    } else if (mode === "streak") {
-      rules.innerHTML = `<strong>🔥 連擊擂台（選擇題｜滿分 100 分）：</strong><br>
-・<strong>第一級</strong>：單篇｜8 題｜25 秒/題｜每題 1 分（8 分）｜稱號「連勝童生」<br>
-・<strong>第二級</strong>：2 篇｜6 題｜22 秒/題｜每題 3 分（18 分）｜稱號「連勝秀才」<br>
-・<strong>第三級</strong>：4 篇｜4 題｜19 秒/題｜每題 8 分（32 分）｜稱號「連勝舉人」<br>
-・<strong>第四級</strong>：6 篇｜3 題｜16 秒/題｜每題 14 分（42 分）｜稱號「連勝狀元」`;
-    } else if (mode === "cloze") {
-      rules.innerHTML = `<strong>✍️ 詩句填空（原文背默｜滿分 100 分）：</strong><br>
-・<strong>第一級</strong>：單篇｜8 題｜25 秒/題｜每題 1 分（8 分）｜稱號「填空童生」<br>
-・<strong>第二級</strong>：2 篇｜6 題｜22 秒/題｜每題 3 分（18 分）｜稱號「填空秀才」<br>
-・<strong>第三級</strong>：4 篇｜4 題｜19 秒/題｜每題 8 分（32 分）｜稱號「填空舉人」<br>
-・<strong>第四級</strong>：6 篇｜3 題｜16 秒/題｜每題 14 分（42 分）｜稱號「填空狀元」`;
-    }
-  }
-
-  // ===== 動態讀取 Google Sheet（題庫 + 新分頁學生名單） =====
-  async function loadQuestionsFromSheet() {
-    const statusEl = document.getElementById("loadStatus");
-    if (!QUESTION_API_URL) {
-      questionBank = FALLBACK_BANK;
-      studentList = [];
-      renderTopicGrid();
-      renderStudentDropdown();
-      statusEl.textContent = "💡 目前使用內建示範題庫";
-      return;
+      return uploadData.file;
     }
 
-    statusEl.textContent = "⏳ 正在從 Google Sheet 讀取題庫與學生名單...";
-    try {
-      // 同時向「題庫 API」抓題目、向「成績表 API」抓 Student Information 名單
-      const [qRes, sRes] = await Promise.all([
-        fetch(QUESTION_API_URL),
-        fetch(SCORE_API_URL + "?action=students")
-      ]);
-      const data = await qRes.json();
-      const sData = await sRes.json();
+    async function waitForFileActive(fileInfo, apiKey, onProgress) {
+      let current = fileInfo;
+      const maxAttempts = 60; // up to ~3 minutes
+      for (let i = 0; i < maxAttempts; i++) {
+        const state = current.state;
+        if (state === 'ACTIVE') return current;
+        if (state === 'FAILED') throw new Error('Gemini 影片處理失敗，請嘗試換一段影片');
 
-      if (data.status === "ok" && data.bank && Object.keys(data.bank).length > 0) {
-        questionBank = data.bank;
-        clozeBank = (data.clozeBank && typeof data.clozeBank === "object") ? data.clozeBank : {};
-
-        // 優先使用新試算表的 Student Information 名單
-        if (sData && sData.status === "ok" && Array.isArray(sData.students)) {
-          studentList = sData.students;
-        } else {
-          studentList = Array.isArray(data.students) ? data.students : [];
+        if (onProgress) {
+          onProgress(`影片已上傳，等待 Gemini 轉碼處理中（狀態：${state || 'PROCESSING'}，第 ${i + 1} 次檢查）…`);
         }
+        await sleep(3000);
 
-        renderTopicGrid();
-        renderStudentDropdown();
-        const count = Object.values(questionBank).reduce((s, arr) => s + arr.length, 0);
-        const cCount = Object.values(clozeBank).reduce((s, arr) => s + arr.length, 0);
-        const cMsg = cCount > 0 ? `｜詩句填空 ${cCount} 題` : "";
-        const sMsg = studentList.length > 0 ? `｜已載入 ${studentList.length} 位學生電郵名單` : "";
-        statusEl.textContent = `✅ 已同步雲端題庫：共 ${Object.keys(questionBank).length} 個篇章分頁，${count} 題${cMsg}${sMsg}`;
-      } else {
-        throw new Error("回傳格式無效");
+        const checkRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/${current.name}?key=${encodeURIComponent(apiKey)}`);
+        if (!checkRes.ok) {
+          throw new Error(`檢查影片處理狀態失敗 (${checkRes.status})`);
+        }
+        current = await checkRes.json();
       }
-    } catch (e) {
-      questionBank = FALLBACK_BANK;
-      studentList = [];
-      renderTopicGrid();
-      renderStudentDropdown(true);
-      statusEl.textContent = "⚠️ 雲端題庫讀取失敗，請稍後重試。";
-    }
-  }
-
-  // ===== 開始挑戰 =====
-  function startSelectedMode() {
-    const email = document.getElementById("studentEmail").value.trim();
-    const className = document.getElementById("className").value.trim();
-    const studentId = document.getElementById("studentId").value.trim();
-    const studentName = document.getElementById("studentName").value.trim();
-
-    if (!email || !email.includes("@") || !className || !studentId || !studentName) {
-      alert(studentList.length > 0 ? "請先從下拉選單選擇你的學校電郵！" : "請先填寫正確的學校電郵、班別、學號及姓名！");
-      return;
+      throw new Error('影片處理逾時，請稍後再試');
     }
 
-    const checkedTopics = Array.from(document.querySelectorAll("#topicGrid input:checked")).map(i => i.value);
-    if (checkedTopics.length === 0) {
-      alert("請至少勾選一個篇章！");
-      return;
-    }
-
-    localStorage.setItem("ink_game_user", JSON.stringify({ email, className, studentId, studentName }));
-    document.getElementById("savedUserLabel").textContent = `${className} (${studentId}) ${studentName}`;
-    document.getElementById("savedUserEmail").textContent = email;
-    document.getElementById("savedUserCard").style.display = "flex";
-    document.getElementById("loginForm").style.display = "none";
-
-    hasUploaded = false;
-    isUploading = false;
-
-    let pool = [];
-    checkedTopics.forEach(t => {
-      (questionBank[t] || []).forEach(item => pool.push(Object.assign({ topic: t }, item)));
-    });
-
-    state = {
-      email, className, studentId, studentName,
-      topicLabel: checkedTopics.length === Object.keys(questionBank).length ? "全部篇章" : checkedTopics.join("、"),
-      mode: selectedMode,
-      selectedTopics: checkedTopics,
-      pool: shuffle(pool), poolCursor: 0,
-      levelIdx: 0, qIdxInLevel: 0, currentLevelQuestions: [],
-      levelCorrect: 0, levelScores: [0, 0, 0, 0],
-      totalCorrect: 0, totalScore: 0,
-      streakCount: 0, maxStreak: 0,
-      highestTitle: "落第生", levelReached: "第一級", status: "未達標",
-      wrongItems: [], timer: null, answered: false
-    };
-
-    if (selectedMode === "exam") {
-      prepareLevel(0);
-      showScreen("gameScreen");
-    } else if (selectedMode === "match") {
-      startMatchGame(0);
-    } else if (selectedMode === "flip") {
-      startFlipGame(0);
-    } else if (selectedMode === "speed") {
-      prepareSpeedLevel(0);
-    } else if (selectedMode === "grid") {
-      prepareGridLevel(0);
-    } else if (selectedMode === "streak") {
-      prepareStreakLevel(0);
-      showScreen("gameScreen");
-    } else if (selectedMode === "cloze") {
-      prepareClozeLevel(0);
-    }
-  }
-
-  // ===== 共用倒數計時條 =====
-  function startCountdownBar(barId, textId, seconds, onTimeout) {
-    clearInterval(state.timer);
-    const bar = document.getElementById(barId);
-    const txt = document.getElementById(textId);
-    bar.style.width = "100%";
-    bar.style.backgroundColor = "var(--jade)";
-    const startTime = Date.now();
-    const limitMs = seconds * 1000;
-
-    state.timer = setInterval(() => {
-      const remain = Math.max(0, limitMs - (Date.now() - startTime));
-      const pct = (remain / limitMs) * 100;
-      bar.style.width = pct + "%";
-      txt.textContent = `剩餘 ${(remain / 1000).toFixed(1)} 秒`;
-      if (pct < 30) bar.style.backgroundColor = "var(--red)";
-      else if (pct < 60) bar.style.backgroundColor = "var(--gold)";
-      if (remain <= 0) {
-        clearInterval(state.timer);
-        onTimeout();
+    async function analyzeVideoWithGemini() {
+      const apiKey = getAiKey();
+      if (!apiKey) {
+        document.getElementById('aiKeyModal').classList.remove('hidden');
+        document.getElementById('aiKeyModal').classList.add('flex');
+        showToast('請先輸入 Gemini API Key！', '🔑');
+        return;
       }
-    }, 100);
-  }
-
-  // ===== 模式一：科舉闖關 & 模式六：連擊擂台 =====
-  function prepareLevel(idx) {
-    state.levelIdx = idx;
-    state.qIdxInLevel = 0;
-    state.levelCorrect = 0;
-    state.levelReached = LEVELS[idx].name;
-    const needed = LEVELS[idx].count;
-    const qs = [];
-    for (let i = 0; i < needed; i++) {
-      if (state.poolCursor >= state.pool.length) {
-        state.pool = shuffle(state.pool);
-        state.poolCursor = 0;
+      if (!selectedVideoFile) {
+        showToast('請先選擇練習短片', '⚠️');
+        return;
       }
-      qs.push(state.pool[state.poolCursor++]);
-    }
-    state.currentLevelQuestions = qs;
-    renderQuestion();
-  }
-
-  function prepareStreakLevel(idx) {
-    state.levelIdx = idx;
-    state.qIdxInLevel = 0;
-    state.levelCorrect = 0;
-    const lv = NEW_MODE_LEVELS[idx];
-    state.levelReached = `連擊擂台・${lv.name}`;
-    const built = buildLevelPool(idx, lv.count);
-    state.currentLevelQuestions = built.pool.slice(0, lv.count);
-    state.currentScopeText = built.scopeText;
-    renderQuestion();
-  }
-
-  function renderQuestion() {
-    clearInterval(state.timer);
-    state.answered = false;
-    const isStreak = state.mode === "streak";
-    const lv = isStreak ? NEW_MODE_LEVELS[state.levelIdx] : LEVELS[state.levelIdx];
-    const qObj = state.currentLevelQuestions[state.qIdxInLevel];
-
-    if (isStreak) {
-      document.getElementById("hudLevel").textContent = `${lv.name} (${state.currentScopeText})`;
-      document.getElementById("hudProgress").textContent = `${state.qIdxInLevel + 1}/${lv.count}｜連勝:${state.streakCount}`;
-      document.getElementById("hudScoreLabel").textContent = "累計總分";
-    } else {
-      document.getElementById("hudLevel").textContent = `${lv.name}・${lv.rank}`;
-      document.getElementById("hudProgress").textContent = `${state.qIdxInLevel + 1}/${lv.count} (達標:${lv.pass})`;
-      document.getElementById("hudScoreLabel").textContent = "累計總分";
-    }
-    document.getElementById("hudScore").textContent = `${state.totalScore} 分`;
-
-    const qCard = document.getElementById("questionText");
-    qCard.innerHTML = `<span class="topic-tag">${qObj.topic || ""}</span><div>${qObj.q}</div>`;
-    document.getElementById("feedbackBar").style.display = "none";
-
-    const mapped = shuffle(qObj.options.map((text, idx) => ({ text, isCorrect: idx === qObj.ans })));
-    const labels = ["A", "B", "C", "D"];
-    const grid = document.getElementById("optionsGrid");
-    grid.innerHTML = "";
-    mapped.forEach((opt, i) => {
-      const btn = document.createElement("button");
-      btn.className = "option-btn";
-      btn.textContent = `${labels[i]}. ${opt.text}`;
-      btn.onclick = () => selectAnswer(btn, opt.isCorrect, qObj.q, qObj.options[qObj.ans]);
-      grid.appendChild(btn);
-    });
-
-    startCountdownBar("timerBar", "timerText", lv.time, () => {
-      if (!state.answered) handleTimeout(qObj.q, qObj.options[qObj.ans]);
-    });
-  }
-
-  function disableOptions(correctText) {
-    document.querySelectorAll(".option-btn").forEach(b => {
-      b.disabled = true;
-      if (b.textContent.includes(correctText)) b.classList.add("correct");
-    });
-  }
-
-  function selectAnswer(btn, isCorrect, qText, correctText) {
-    if (state.answered) return;
-    state.answered = true;
-    clearInterval(state.timer);
-    const isStreak = state.mode === "streak";
-    const lv = isStreak ? NEW_MODE_LEVELS[state.levelIdx] : LEVELS[state.levelIdx];
-    const fb = document.getElementById("feedbackBar");
-    fb.style.display = "block";
-    disableOptions(correctText);
-
-    if (isCorrect) {
-      btn.classList.add("correct");
-      playTone(660, 0.12); setTimeout(() => playTone(880, 0.18), 90);
-      state.levelCorrect++;
-      state.totalCorrect++;
-      state.streakCount++;
-      if (state.streakCount > state.maxStreak) state.maxStreak = state.streakCount;
-      state.levelScores[state.levelIdx] += lv.points;
-      state.totalScore += lv.points;
-      fb.style.background = "#e3f3ec"; fb.style.color = "#1a543b";
-      fb.textContent = isStreak ? `✅ 答對！+${lv.points} 分（目前連勝 ${state.streakCount} 題）` : `✅ 答對！+${lv.points} 分`;
-    } else {
-      btn.classList.add("wrong");
-      playTone(220, 0.25, "triangle");
-      state.streakCount = 0;
-      state.wrongItems.push({ q: qText, a: correctText, reason: "答錯" });
-      fb.style.background = "#fdecea"; fb.style.color = "var(--red-dark)";
-      fb.textContent = `❌ 答錯，正確語譯：${correctText}`;
-    }
-    document.getElementById("hudScore").textContent = `${state.totalScore} 分`;
-    setTimeout(nextStep, 1000);
-  }
-
-  function handleTimeout(qText, correctText) {
-    state.answered = true;
-    playTone(180, 0.3, "sawtooth");
-    state.streakCount = 0;
-    disableOptions(correctText);
-    state.wrongItems.push({ q: qText, a: correctText, reason: "超時" });
-    const fb = document.getElementById("feedbackBar");
-    fb.style.display = "block"; fb.style.background = "#fdecea"; fb.style.color = "var(--red-dark)";
-    fb.textContent = `⏰ 時間到！正確語譯：${correctText}`;
-    setTimeout(nextStep, 1100);
-  }
-
-  function nextStep() {
-    const isStreak = state.mode === "streak";
-    const lv = isStreak ? NEW_MODE_LEVELS[state.levelIdx] : LEVELS[state.levelIdx];
-    state.qIdxInLevel++;
-    if (state.qIdxInLevel < lv.count) { renderQuestion(); return; }
-
-    if (isStreak) {
-      state.highestTitle = `連勝${lv.passTitle}`;
-      playTone(523, 0.12); setTimeout(() => playTone(659, 0.12), 100); setTimeout(() => playTone(784, 0.25), 200);
-      if (state.levelIdx === NEW_MODE_LEVELS.length - 1) { state.status = `已完成(最高連勝${state.maxStreak})`; finishGame(); return; }
-      const nextLv = NEW_MODE_LEVELS[state.levelIdx + 1];
-      document.getElementById("stageBadge").textContent = `🎉 完成連擊擂台${lv.name}！`;
-      document.getElementById("stageTitle").textContent = `最高連勝紀錄：${state.maxStreak} 題`;
-      document.getElementById("stageDesc").innerHTML = `本級答對 <strong>${state.levelCorrect}/${lv.count}</strong> 題，得 <strong>${state.levelScores[state.levelIdx]}</strong> 分。<br>下一級：<strong>${nextLv.name}（${nextLv.topicCount} 篇｜${nextLv.count} 題｜${nextLv.time} 秒/題｜每題 ${nextLv.points} 分）</strong>`;
-      document.getElementById("stageNextBtn").textContent = `進入${nextLv.name}`;
-      document.getElementById("stageNextBtn").onclick = () => { prepareStreakLevel(state.levelIdx + 1); showScreen("gameScreen"); };
-      showScreen("stageScreen");
-      return;
-    }
-
-    if (state.levelCorrect >= lv.pass) {
-      state.highestTitle = lv.passTitle;
-      playTone(523, 0.12); setTimeout(() => playTone(659, 0.12), 100); setTimeout(() => playTone(784, 0.25), 200);
-      if (state.levelIdx === LEVELS.length - 1) { state.status = "已完成"; finishGame(); return; }
-      document.getElementById("stageBadge").textContent = `🎉 通過${lv.name}！`;
-      document.getElementById("stageTitle").textContent = `榮獲「${lv.passTitle}」`;
-      document.getElementById("stageDesc").innerHTML = `本關答對 <strong>${state.levelCorrect}/${lv.count}</strong> 題，得 <strong>${state.levelScores[state.levelIdx]}</strong> 分。<br>下一關：<strong>${LEVELS[state.levelIdx + 1].name}・${LEVELS[state.levelIdx + 1].rank}</strong>`;
-      document.getElementById("stageNextBtn").textContent = "進入下一關";
-      document.getElementById("stageNextBtn").onclick = () => { prepareLevel(state.levelIdx + 1); showScreen("gameScreen"); };
-      showScreen("stageScreen");
-    } else {
-      state.status = "未達標";
-      finishGame();
-    }
-  }
-
-  // ===== 模式四：限時疾答（是非判斷，4級遞進） =====
-  function prepareSpeedLevel(idx) {
-    state.levelIdx = idx;
-    state.qIdxInLevel = 0;
-    state.levelCorrect = 0;
-    const lv = NEW_MODE_LEVELS[idx];
-    state.levelReached = `限時疾答・${lv.name}`;
-    const built = buildLevelPool(idx, lv.count);
-    state.currentLevelQuestions = built.pool.slice(0, lv.count);
-    state.currentScopeText = built.scopeText;
-    showScreen("speedScreen");
-    renderSpeedQuestion();
-  }
-
-  function renderSpeedQuestion() {
-    clearInterval(state.timer);
-    state.answered = false;
-    const lv = NEW_MODE_LEVELS[state.levelIdx];
-    const qObj = state.currentLevelQuestions[state.qIdxInLevel];
-    const correctMeaning = qObj.options[qObj.ans];
-    const wrongChoices = qObj.options.filter((_, idx) => idx !== qObj.ans);
-    const isTrue = Math.random() < 0.5;
-    const shownMeaning = isTrue ? correctMeaning : wrongChoices[Math.floor(Math.random() * wrongChoices.length)];
-
-    speedState = { isTrue, shownMeaning, correctMeaning, qObj };
-
-    document.getElementById("speedLevel").textContent = lv.name;
-    document.getElementById("speedProgress").textContent = `${state.qIdxInLevel + 1}/${lv.count}`;
-    document.getElementById("speedScope").textContent = state.currentScopeText;
-    document.getElementById("speedScore").textContent = `${state.totalScore} 分`;
-    document.getElementById("speedCard").innerHTML = `<span class="topic-tag">${qObj.topic || ""}</span><div style="font-size:19px;">${getShortTerm(qObj)}</div><div style="font-size:16px; color:var(--jade);">＝「${shownMeaning}」？</div>`;
-    document.getElementById("speedFeedback").style.display = "none";
-    document.getElementById("speedTrueBtn").disabled = false;
-    document.getElementById("speedFalseBtn").disabled = false;
-
-    startCountdownBar("speedTimerBar", "speedTimerText", lv.time, () => {
-      if (!state.answered) answerSpeed(null, true);
-    });
-  }
-
-  function answerSpeed(userChoice, isTimeout = false) {
-    if (state.answered) return;
-    state.answered = true;
-    clearInterval(state.timer);
-    document.getElementById("speedTrueBtn").disabled = true;
-    document.getElementById("speedFalseBtn").disabled = true;
-    const lv = NEW_MODE_LEVELS[state.levelIdx];
-    const fb = document.getElementById("speedFeedback");
-    fb.style.display = "block";
-
-    if (!isTimeout && userChoice === speedState.isTrue) {
-      playTone(660, 0.12);
-      state.levelCorrect++;
-      state.totalCorrect++;
-      state.levelScores[state.levelIdx] += lv.points;
-      state.totalScore += lv.points;
-      fb.style.background = "#e3f3ec"; fb.style.color = "#1a543b";
-      fb.textContent = `✅ 判斷正確！+${lv.points} 分`;
-    } else {
-      playTone(220, 0.25, "triangle");
-      state.wrongItems.push({ q: `${getShortTerm(speedState.qObj)}＝「${speedState.shownMeaning}」`, a: speedState.correctMeaning, reason: isTimeout ? "超時" : "判斷錯誤" });
-      fb.style.background = "#fdecea"; fb.style.color = "var(--red-dark)";
-      fb.textContent = isTimeout ? `⏰ 時間到！正確語譯：${speedState.correctMeaning}` : `❌ 判斷錯誤！正確語譯：${speedState.correctMeaning}`;
-    }
-    document.getElementById("speedScore").textContent = `${state.totalScore} 分`;
-
-    setTimeout(() => {
-      state.qIdxInLevel++;
-      if (state.qIdxInLevel < lv.count) { renderSpeedQuestion(); return; }
-      state.highestTitle = `疾答${lv.passTitle}`;
-      playTone(523, 0.12); setTimeout(() => playTone(659, 0.12), 100); setTimeout(() => playTone(784, 0.25), 200);
-      if (state.levelIdx === NEW_MODE_LEVELS.length - 1) { state.status = "已完成"; finishGame(); return; }
-      const nextLv = NEW_MODE_LEVELS[state.levelIdx + 1];
-      document.getElementById("stageBadge").textContent = `🎉 完成限時疾答${lv.name}！`;
-      document.getElementById("stageTitle").textContent = `榮獲「疾答${lv.passTitle}」`;
-      document.getElementById("stageDesc").innerHTML = `本級答對 <strong>${state.levelCorrect}/${lv.count}</strong> 題，得 <strong>${state.levelScores[state.levelIdx]}</strong> 分。<br>下一級：<strong>${nextLv.name}（${nextLv.topicCount} 篇｜${nextLv.count} 題｜${nextLv.time} 秒/題｜每題 ${nextLv.points} 分）</strong>`;
-      document.getElementById("stageNextBtn").textContent = `進入${nextLv.name}`;
-      document.getElementById("stageNextBtn").onclick = () => prepareSpeedLevel(state.levelIdx + 1);
-      showScreen("stageScreen");
-    }, 950);
-  }
-
-  // ===== 模式五：詞海尋蹤（2x2 / 3x3 / 4x4 / 5x5 挑錯字，全級 25 秒） =====
-  function prepareGridLevel(idx) {
-    state.levelIdx = idx;
-    state.qIdxInLevel = 0;
-    state.levelCorrect = 0;
-    const lv = NEW_MODE_LEVELS[idx];
-    const totalCells = lv.gridSize * lv.gridSize;
-    state.levelReached = `詞海尋蹤・${lv.name}`;
-    const built = buildLevelPool(idx, totalCells);
-    state.currentLevelQuestions = built.pool;
-    state.currentScopeText = built.scopeText;
-    showScreen("gridScreen");
-    renderGridQuestion();
-  }
-
-  function renderGridQuestion() {
-    clearInterval(state.timer);
-    state.answered = false;
-    const lv = NEW_MODE_LEVELS[state.levelIdx];
-    const n = lv.gridSize;
-    const totalCells = n * n;
-
-    // 每一題重新洗牌並挑選 totalCells 個詞彙
-    const items = shuffle(state.currentLevelQuestions).slice(0, totalCells);
-    const wrongIdx = Math.floor(Math.random() * totalCells);
-    gridState.wrongIndex = wrongIdx;
-    gridState.items = items;
-
-    document.getElementById("gridLevel").textContent = `${lv.name} (${n}×${n})`;
-    document.getElementById("gridProgress").textContent = `${state.qIdxInLevel + 1}/${lv.count}`;
-    document.getElementById("gridScope").textContent = state.currentScopeText;
-    document.getElementById("gridScore").textContent = `${state.totalScore} 分`;
-    document.getElementById("gridFeedback").style.display = "none";
-
-    const board = document.getElementById("gridBoard");
-    board.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
-    board.innerHTML = "";
-
-    items.forEach((item, i) => {
-      const cell = document.createElement("div");
-      cell.className = "grid-cell";
-      const correctAns = item.options[item.ans];
-      let shownMeaning = correctAns;
-      if (i === wrongIdx) {
-        const wrongs = item.options.filter((_, oi) => oi !== item.ans);
-        shownMeaning = wrongs[Math.floor(Math.random() * wrongs.length)];
-        gridState.wrongItemObj = { term: getShortTerm(item), shown: shownMeaning, correct: correctAns };
-      }
-      cell.innerHTML = `<div class="gc-term">${getShortTerm(item)}</div><div class="gc-meaning">${shownMeaning}</div>`;
-      cell.onclick = () => pickGridCell(cell, i);
-      board.appendChild(cell);
-    });
-
-    // 「詞海尋蹤」全部等級時間固定維持在 25 秒
-    startCountdownBar("gridTimerBar", "gridTimerText", 25, () => {
-      if (!state.answered) pickGridCell(null, -1, true);
-    });
-  }
-
-  function pickGridCell(cellEl, idx, isTimeout = false) {
-    if (state.answered) return;
-    state.answered = true;
-    clearInterval(state.timer);
-    const lv = NEW_MODE_LEVELS[state.levelIdx];
-    const fb = document.getElementById("gridFeedback");
-    fb.style.display = "block";
-
-    const allCells = document.querySelectorAll("#gridBoard .grid-cell");
-    if (allCells[gridState.wrongIndex]) allCells[gridState.wrongIndex].classList.add("correct");
-
-    if (!isTimeout && idx === gridState.wrongIndex) {
-      playTone(660, 0.12);
-      state.levelCorrect++;
-      state.totalCorrect++;
-      state.levelScores[state.levelIdx] += lv.points;
-      state.totalScore += lv.points;
-      fb.style.background = "#e3f3ec"; fb.style.color = "#1a543b";
-      fb.textContent = `✅ 眼明手快！找出配錯一格：「${gridState.wrongItemObj.term}」應為「${gridState.wrongItemObj.correct}」（+${lv.points} 分）`;
-    } else {
-      playTone(220, 0.25, "triangle");
-      if (cellEl) cellEl.classList.add("wrong");
-      state.wrongItems.push({ q: `詞海尋蹤：${gridState.wrongItemObj.term}＝${gridState.wrongItemObj.shown}`, a: gridState.wrongItemObj.correct, reason: isTimeout ? "超時" : "選錯" });
-      fb.style.background = "#fdecea"; fb.style.color = "var(--red-dark)";
-      fb.textContent = isTimeout ? `⏰ 時間到！錯誤一格是「${gridState.wrongItemObj.term}」（正解：${gridState.wrongItemObj.correct}）` : `❌ 找錯了！真正配錯的是「${gridState.wrongItemObj.term}」（正解：${gridState.wrongItemObj.correct}）`;
-    }
-    document.getElementById("gridScore").textContent = `${state.totalScore} 分`;
-
-    setTimeout(() => {
-      state.qIdxInLevel++;
-      if (state.qIdxInLevel < lv.count) { renderGridQuestion(); return; }
-      state.highestTitle = `尋蹤${lv.passTitle}`;
-      playTone(523, 0.12); setTimeout(() => playTone(659, 0.12), 100); setTimeout(() => playTone(784, 0.25), 200);
-      if (state.levelIdx === NEW_MODE_LEVELS.length - 1) { state.status = "已完成"; finishGame(); return; }
-      const nextLv = NEW_MODE_LEVELS[state.levelIdx + 1];
-      document.getElementById("stageBadge").textContent = `🎉 完成詞海尋蹤${lv.name}！`;
-      document.getElementById("stageTitle").textContent = `榮獲「尋蹤${lv.passTitle}」`;
-      document.getElementById("stageDesc").innerHTML = `本級答對 <strong>${state.levelCorrect}/${lv.count}</strong> 題，得 <strong>${state.levelScores[state.levelIdx]}</strong> 分。<br>下一級：<strong>${nextLv.name}（${nextLv.gridSize}×${nextLv.gridSize}｜${nextLv.topicCount} 篇｜${nextLv.count} 題｜25 秒/題｜每題 ${nextLv.points} 分）</strong>`;
-      document.getElementById("stageNextBtn").textContent = `進入${nextLv.name}`;
-      document.getElementById("stageNextBtn").onclick = () => prepareGridLevel(state.levelIdx + 1);
-      showScreen("stageScreen");
-    }, 1250);
-  }
-
-  // ===== 模式七：詩句填空（點選歸位，4級遞進） =====
-  function prepareClozeLevel(idx) {
-    state.levelIdx = idx;
-    state.qIdxInLevel = 0;
-    state.levelCorrect = 0;
-    const lv = NEW_MODE_LEVELS[idx];
-    state.levelReached = `詩句填空・${lv.name}`;
-    const built = buildClozeLevelPool(idx, lv.count);
-    state.currentLevelQuestions = built.pool.slice(0, lv.count);
-    state.currentScopeText = built.scopeText;
-    state.clozeIsDedicated = built.isDedicated;
-    showScreen("clozeScreen");
-    renderClozeQuestion();
-  }
-
-  function renderClozeQuestion() {
-    clearInterval(state.timer);
-    state.answered = false;
-    const lv = NEW_MODE_LEVELS[state.levelIdx];
-    const qObj = state.currentLevelQuestions[state.qIdxInLevel];
-    const correctText = qObj.options[qObj.ans];
-    clozeState = { qObj, correctText, answered: false };
-
-    document.getElementById("clozeLevel").textContent = lv.name;
-    document.getElementById("clozeProgress").textContent = `${state.qIdxInLevel + 1}/${lv.count}`;
-    document.getElementById("clozeScope").textContent = state.currentScopeText;
-    document.getElementById("clozeScore").textContent = `${state.totalScore} 分`;
-    if (state.clozeIsDedicated) {
-      // 將題目中的底線（例如 ＿＿＿ 或 ___）轉成可即時填入答案的空白格
-      // 自動將連續底線（含中間空白）合併為單一填空處，並依正確答案字數顯示提示（例如：？ (3字)）
-      const charCount = correctText.replace(/\s+/g, "").length;
-      const hintText = charCount > 0 ? `？ (${charCount}字)` : "？";
-      const formattedQ = qObj.q.replace(/[_＿]+(?:\s*[_＿]+)*/, `<span class="cloze-blank" id="clozeBlank">${hintText}</span>`);
-      const finalQ = formattedQ.includes('id="clozeBlank"')
-        ? formattedQ
-        : `${qObj.q} <span class="cloze-blank" id="clozeBlank">？</span>`;
-      document.getElementById("clozeCard").innerHTML = `<span class="topic-tag">${qObj.topic || "詩句背默"}</span><div style="font-size:20px; line-height:1.8;">${finalQ}</div>`;
-    } else {
-      document.getElementById("clozeCard").innerHTML = `<span class="topic-tag">${qObj.topic || ""}</span><div>在語境中，${getShortTerm(qObj)} 的語譯應為：<br><span class="cloze-blank" id="clozeBlank">？</span></div>`;
-    }
-    document.getElementById("clozeFeedback").style.display = "none";
-
-    const optWrap = document.getElementById("clozeOptions");
-    optWrap.innerHTML = "";
-    shuffle(qObj.options.map((text, i) => ({ text, isCorrect: i === qObj.ans }))).forEach(opt => {
-      const btn = document.createElement("button");
-      btn.className = "option-btn";
-      btn.style.textAlign = "center";
-      btn.textContent = opt.text;
-      btn.onclick = () => pickClozeOption(btn, opt.text, opt.isCorrect);
-      optWrap.appendChild(btn);
-    });
-
-    startCountdownBar("clozeTimerBar", "clozeTimerText", lv.time, () => {
-      if (!state.answered) pickClozeOption(null, "", false, true);
-    });
-  }
-
-  function pickClozeOption(btn, chosenText, isCorrect, isTimeout = false) {
-    if (state.answered) return;
-    state.answered = true;
-    clearInterval(state.timer);
-    const lv = NEW_MODE_LEVELS[state.levelIdx];
-    const fb = document.getElementById("clozeFeedback");
-    fb.style.display = "block";
-    document.getElementById("clozeBlank").textContent = isTimeout ? clozeState.correctText : chosenText;
-
-    document.querySelectorAll("#clozeOptions .option-btn").forEach(b => {
-      b.disabled = true;
-      if (b.textContent === clozeState.correctText) b.classList.add("correct");
-    });
-
-    if (!isTimeout && isCorrect) {
-      playTone(660, 0.12);
-      state.levelCorrect++;
-      state.totalCorrect++;
-      state.levelScores[state.levelIdx] += lv.points;
-      state.totalScore += lv.points;
-      fb.style.background = "#e3f3ec"; fb.style.color = "#1a543b";
-      fb.textContent = `✅ 填空正確！+${lv.points} 分`;
-    } else {
-      playTone(220, 0.25, "triangle");
-      if (btn) btn.classList.add("wrong");
-      state.wrongItems.push({ q: clozeState.qObj.q, a: clozeState.correctText, reason: isTimeout ? "超時" : "填空錯誤" });
-      fb.style.background = "#fdecea"; fb.style.color = "var(--red-dark)";
-      fb.textContent = isTimeout ? `⏰ 時間到！正確答案：${clozeState.correctText}` : `❌ 填空有誤！正確答案：${clozeState.correctText}`;
-    }
-    document.getElementById("clozeScore").textContent = `${state.totalScore} 分`;
-
-    setTimeout(() => {
-      state.qIdxInLevel++;
-      if (state.qIdxInLevel < lv.count) { renderClozeQuestion(); return; }
-      state.highestTitle = `填空${lv.passTitle}`;
-      playTone(523, 0.12); setTimeout(() => playTone(659, 0.12), 100); setTimeout(() => playTone(784, 0.25), 200);
-      if (state.levelIdx === NEW_MODE_LEVELS.length - 1) { state.status = "已完成"; finishGame(); return; }
-      const nextLv = NEW_MODE_LEVELS[state.levelIdx + 1];
-      document.getElementById("stageBadge").textContent = `🎉 完成詩句填空${lv.name}！`;
-      document.getElementById("stageTitle").textContent = `榮獲「填空${lv.passTitle}」`;
-      document.getElementById("stageDesc").innerHTML = `本級答對 <strong>${state.levelCorrect}/${lv.count}</strong> 題，得 <strong>${state.levelScores[state.levelIdx]}</strong> 分。<br>下一級：<strong>${nextLv.name}（${nextLv.topicCount} 篇｜${nextLv.count} 題｜${nextLv.time} 秒/題｜每題 ${nextLv.points} 分）</strong>`;
-      document.getElementById("stageNextBtn").textContent = `進入${nextLv.name}`;
-      document.getElementById("stageNextBtn").onclick = () => prepareClozeLevel(state.levelIdx + 1);
-      showScreen("stageScreen");
-    }, 1050);
-  }
-
-  // ===== 模式二：字詞配對（5條生命值制） =====
-  function startMatchGame(levelIdx = 0) {
-    const lv = MATCH_LEVELS[levelIdx];
-    const needed = lv.pairs;
-    const chosen = [];
-    for (let i = 0; i < needed; i++) {
-      if (state.poolCursor >= state.pool.length) {
-        state.pool = shuffle(state.pool);
-        state.poolCursor = 0;
-      }
-      chosen.push(state.pool[state.poolCursor++]);
-    }
-    matchState = {
-      levelIdx,
-      pairs: chosen.map((c, idx) => ({ id: idx, term: getShortTerm(c), ans: c.options[c.ans], q: c.q })),
-      selectedLeft: null,
-      matchedCount: 0,
-      lives: MAX_LIVES,
-      locked: false
-    };
-    state.levelReached = `字詞配對・${lv.name}`;
-    document.getElementById("matchProgress").textContent = `${lv.name} (0/${needed})`;
-    document.getElementById("matchLives").textContent = renderHearts(matchState.lives);
-    document.getElementById("matchLivesNum").textContent = `${matchState.lives} 次`;
-    document.getElementById("matchScore").textContent = `${state.totalScore} 分`;
-    document.getElementById("matchFeedback").style.display = "none";
-
-    const leftEl = document.getElementById("matchLeft");
-    const rightEl = document.getElementById("matchRight");
-    leftEl.innerHTML = ""; rightEl.innerHTML = "";
-
-    shuffle(matchState.pairs).forEach(p => {
-      const div = document.createElement("div");
-      div.className = "match-item";
-      div.textContent = p.term;
-      div.dataset.id = p.id;
-      div.onclick = () => {
-        if (matchState.locked || div.classList.contains("matched")) return;
-        document.querySelectorAll("#matchLeft .match-item").forEach(x => x.classList.remove("selected"));
-        div.classList.add("selected");
-        matchState.selectedLeft = div;
-      };
-      leftEl.appendChild(div);
-    });
-
-    shuffle(matchState.pairs).forEach(p => {
-      const div = document.createElement("div");
-      div.className = "match-item";
-      div.textContent = p.ans;
-      div.dataset.id = p.id;
-      div.onclick = () => checkMatchPair(div);
-      rightEl.appendChild(div);
-    });
-
-    showScreen("matchScreen");
-  }
-
-  function checkMatchPair(rightEl) {
-    if (matchState.locked || !matchState.selectedLeft || rightEl.classList.contains("matched")) return;
-    const leftEl = matchState.selectedLeft;
-    const lv = MATCH_LEVELS[matchState.levelIdx];
-    const fb = document.getElementById("matchFeedback");
-    fb.style.display = "block";
-
-    if (leftEl.dataset.id === rightEl.dataset.id) {
-      playTone(660, 0.12);
-      leftEl.classList.remove("selected");
-      leftEl.classList.add("matched");
-      rightEl.classList.add("matched");
-      matchState.selectedLeft = null;
-      matchState.matchedCount++;
-      state.totalScore += lv.points;
-      state.totalCorrect++;
-      state.levelScores[matchState.levelIdx] += lv.points;
-      fb.style.background = "#e3f3ec"; fb.style.color = "#1a543b";
-      fb.textContent = `✅ 配對成功！+${lv.points} 分`;
-    } else {
-      playTone(220, 0.2, "triangle");
-      matchState.lives--;
-      document.getElementById("matchLives").textContent = renderHearts(matchState.lives);
-      document.getElementById("matchLivesNum").textContent = `${matchState.lives} 次`;
-      rightEl.classList.add("wrong");
-      setTimeout(() => rightEl.classList.remove("wrong"), 350);
-
-      const pairObj = matchState.pairs.find(p => String(p.id) === leftEl.dataset.id);
-      if (pairObj) {
-        state.wrongItems.push({ q: pairObj.q || pairObj.term, a: pairObj.ans, reason: "配對錯誤" });
-      }
-
-      if (matchState.lives <= 0) {
-        matchState.locked = true;
-        state.status = "生命值用盡";
-        fb.style.background = "#fdecea"; fb.style.color = "var(--red-dark)";
-        fb.textContent = `💔 生命值已用完！挑戰結束，即將上傳目前得分...`;
-        setTimeout(finishGame, 1100);
+      if (selectedVideoFile.size > MAX_FILE_API_BYTES) {
+        showToast('影片超過 Gemini Files API 單檔 2GB 上限', '⚠️');
         return;
       }
 
-      fb.style.background = "#fdecea"; fb.style.color = "var(--red-dark)";
-      fb.textContent = `❌ 配對有誤！扣除 1 條生命值（剩餘 ${matchState.lives} 次機會）`;
-    }
+      const btn = document.getElementById('aiAnalyzeBtn');
+      const resultBox = document.getElementById('aiResultBox');
+      btn.disabled = true;
+      btn.textContent = '⏳ 處理中...';
+      resultBox.classList.remove('hidden');
 
-    document.getElementById("matchProgress").textContent = `${lv.name} (${matchState.matchedCount}/${matchState.pairs.length})`;
-    document.getElementById("matchScore").textContent = `${state.totalScore} 分`;
+      try {
+        // 1. Upload via Files API (supports >200MB up to 2GB)
+        resultBox.innerHTML = '⏳ <b>步驟 1/3：</b>正在連線 Gemini Files API 準備上傳大影片…';
+        const uploadedFile = await uploadFileToGeminiFilesApi(selectedVideoFile, apiKey, (msg) => {
+          resultBox.innerHTML = `⏳ <b>步驟 1/3：</b>${msg}`;
+        });
 
-    if (matchState.matchedCount === matchState.pairs.length) {
-      state.highestTitle = lv.passTitle;
-      playTone(523, 0.12); setTimeout(() => playTone(659, 0.12), 100); setTimeout(() => playTone(784, 0.25), 200);
-      if (matchState.levelIdx === MATCH_LEVELS.length - 1) {
-        state.status = "已完成";
-        setTimeout(finishGame, 700);
-      } else {
-        const nextLv = MATCH_LEVELS[matchState.levelIdx + 1];
-        setTimeout(() => {
-          document.getElementById("stageBadge").textContent = `🎉 通過字詞配對${lv.name}！`;
-          document.getElementById("stageTitle").textContent = `榮獲「${lv.passTitle}」`;
-          document.getElementById("stageDesc").innerHTML = `本關完成 <strong>${lv.pairs}</strong> 個配對，累計總分 <strong>${state.totalScore}</strong> 分。<br>下一關：<strong>${nextLv.name}（共 ${nextLv.pairs} 個配對，生命值將恢復至 5 條 ❤️）</strong>`;
-          document.getElementById("stageNextBtn").textContent = `進入${nextLv.name}`;
-          document.getElementById("stageNextBtn").onclick = () => startMatchGame(matchState.levelIdx + 1);
-          showScreen("stageScreen");
-        }, 600);
-      }
-    }
-  }
+        // 2. Poll until file state is ACTIVE
+        const activeFile = await waitForFileActive(uploadedFile, apiKey, (msg) => {
+          resultBox.innerHTML = `⏳ <b>步驟 2/3：</b>${msg}`;
+        });
 
-  // ===== 模式三：水墨翻牌記憶（5條生命值制） =====
-  function coverMismatchedCards() {
-    if (!flipState.lock || flipState.flipped.length !== 2) return;
-    clearTimeout(flipState.mismatchTimer);
-    clearInterval(flipState.mismatchCountdown);
-    flipState.mismatchTimer = null;
-    flipState.mismatchCountdown = null;
-    if (flipState.gameOverPending) {
-      flipState.gameOverPending = false;
-      flipState.lock = false;
-      finishGame();
-      return;
-    }
-    const [a, b] = flipState.flipped;
-    a.el.classList.remove("flipped");
-    b.el.classList.remove("flipped");
-    flipState.flipped = [];
-    flipState.lock = false;
-    document.getElementById("flipFeedback").style.display = "none";
-    document.getElementById("flipCoverBtn").style.display = "none";
-  }
+        // 3. Call generateContent with file_data URI
+        resultBox.innerHTML = '⏳ <b>步驟 3/3：</b>影片就緒！Gemini 2.5 Flash 正在逐球判別落點中…';
+        const prompt = `You are a tennis practice referee. Watch this practice video carefully and count every practice shot attempted by the player.
+Classify each shot into exactly one of these 3 categories:
+1. "target": ball lands in bounds AND hits or lands inside the marked target zone/cone/marker.
+2. "good": ball lands in bounds (good/in) on the opponent's side, but misses the target zone.
+3. "miss": ball hits the net or lands out of bounds.
 
-  function startFlipGame(levelIdx = 0) {
-    clearTimeout(flipState.mismatchTimer);
-    clearInterval(flipState.mismatchCountdown);
-    const lv = FLIP_LEVELS[levelIdx];
-    const pairCount = lv.pairs;
-    const chosen = [];
-    for (let i = 0; i < pairCount; i++) {
-      if (state.poolCursor >= state.pool.length) {
-        state.pool = shuffle(state.pool);
-        state.poolCursor = 0;
-      }
-      chosen.push(state.pool[state.poolCursor++]);
-    }
-    let deck = [];
-    chosen.forEach((c, idx) => {
-      deck.push({ pairId: idx, text: getShortTerm(c), kind: "詞", fullQ: c.q, ansText: c.options[c.ans] });
-      deck.push({ pairId: idx, text: c.options[c.ans], kind: "譯", fullQ: c.q, ansText: c.options[c.ans] });
-    });
-    flipState = {
-      levelIdx,
-      cards: shuffle(deck),
-      flipped: [],
-      matchedPairs: 0,
-      moves: 0,
-      totalPairs: pairCount,
-      lives: MAX_LIVES,
-      lock: false,
-      gameOverPending: false,
-      mismatchTimer: null,
-      mismatchCountdown: null
-    };
-    state.levelReached = `水墨翻牌・${lv.name}`;
-    document.getElementById("flipProgress").textContent = `${lv.name} (0/${pairCount})`;
-    document.getElementById("flipLives").textContent = renderHearts(flipState.lives);
-    document.getElementById("flipScore").textContent = `${state.totalScore} 分`;
-    document.getElementById("flipMoves").textContent = `0 步`;
-    document.getElementById("flipFeedback").style.display = "none";
-    document.getElementById("flipCoverBtn").style.display = "none";
+Return ONLY a valid JSON object (no markdown, no backticks) in this exact format:
+{"target": number, "good": number, "miss": number, "summary": "brief note in Traditional Chinese describing what you saw and reminding the user to double-check"}`;
 
-    const grid = document.getElementById("flipGrid");
-    grid.innerHTML = "";
-    flipState.cards.forEach((c) => {
-      const card = document.createElement("div");
-      card.className = "flip-card";
-      card.innerHTML = `<div class="flip-inner"><div class="flip-front">墨</div><div class="flip-back">${c.text}</div></div>`;
-      card.onclick = () => onFlipCard(card, c);
-      grid.appendChild(card);
-    });
-    showScreen("flipScreen");
-  }
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                {
+                  file_data: {
+                    mime_type: activeFile.mimeType || selectedVideoFile.type || 'video/mp4',
+                    file_uri: activeFile.uri
+                  }
+                },
+                { text: prompt }
+              ]
+            }],
+            generationConfig: { responseMimeType: 'application/json' }
+          })
+        });
 
-  function onFlipCard(cardEl, cardData) {
-    if (flipState.lock) {
-      coverMismatchedCards();
-      return;
-    }
-    if (cardEl.classList.contains("flipped") || cardEl.classList.contains("matched")) return;
-    playTone(500, 0.06);
-    cardEl.classList.add("flipped");
-    flipState.flipped.push({ el: cardEl, data: cardData });
-
-    if (flipState.flipped.length === 2) {
-      flipState.moves++;
-      document.getElementById("flipMoves").textContent = `${flipState.moves} 步`;
-      const [a, b] = flipState.flipped;
-      const lv = FLIP_LEVELS[flipState.levelIdx];
-
-      if (a.data.pairId === b.data.pairId && a.data.kind !== b.data.kind) {
-        playTone(740, 0.14);
-        a.el.classList.add("matched");
-        b.el.classList.add("matched");
-        flipState.matchedPairs++;
-        state.totalCorrect++;
-        state.totalScore += lv.points;
-        state.levelScores[flipState.levelIdx] += lv.points;
-        flipState.flipped = [];
-        document.getElementById("flipProgress").textContent = `${lv.name} (${flipState.matchedPairs}/${flipState.totalPairs})`;
-        document.getElementById("flipScore").textContent = `${state.totalScore} 分`;
-
-        if (flipState.matchedPairs === flipState.totalPairs) {
-          state.highestTitle = lv.passTitle;
-          playTone(523, 0.12); setTimeout(() => playTone(659, 0.12), 100); setTimeout(() => playTone(784, 0.25), 200);
-          if (flipState.levelIdx === FLIP_LEVELS.length - 1) {
-            state.status = "已完成";
-            setTimeout(finishGame, 700);
-          } else {
-            const nextLv = FLIP_LEVELS[flipState.levelIdx + 1];
-            setTimeout(() => {
-              document.getElementById("stageBadge").textContent = `🎉 通過水墨翻牌${lv.name}！`;
-              document.getElementById("stageTitle").textContent = `榮獲「${lv.passTitle}」`;
-              document.getElementById("stageDesc").innerHTML = `本關以 <strong>${flipState.moves}</strong> 步完成 ${lv.cards} 張牌配對！<br>下一關：<strong>${nextLv.name}（共 ${nextLv.cards} 張牌，生命值將恢復至 5 條 ❤️）</strong>`;
-              document.getElementById("stageNextBtn").textContent = `進入${nextLv.name}`;
-              document.getElementById("stageNextBtn").onclick = () => startFlipGame(flipState.levelIdx + 1);
-              showScreen("stageScreen");
-            }, 600);
-          }
-        }
-      } else {
-        playTone(220, 0.2, "triangle");
-        flipState.lives--;
-        document.getElementById("flipLives").textContent = renderHearts(flipState.lives);
-        flipState.lock = true;
-
-        const fb = document.getElementById("flipFeedback");
-        const coverBtn = document.getElementById("flipCoverBtn");
-        fb.style.display = "block";
-        fb.style.background = "#fdecea";
-        fb.style.color = "var(--red-dark)";
-
-        if (flipState.lives <= 0) {
-          state.status = "生命值用盡";
-          flipState.gameOverPending = true;
-          fb.textContent = `💔 生命值已用完！挑戰結束，即將結算並上傳目前得分...`;
-          coverBtn.textContent = "立即查看結算與成績";
-          coverBtn.style.display = "block";
-          flipState.mismatchTimer = setTimeout(coverMismatchedCards, 1800);
-          return;
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data?.error?.message || 'API 判別失敗');
         }
 
-        let remainSec = 20;
-        coverBtn.textContent = "按一下立即蓋回牌面";
-        coverBtn.style.display = "block";
-        fb.textContent = `❌ 配對錯誤！剩餘 ${flipState.lives} 條生命（${remainSec} 秒後自動蓋上，或按一下立即蓋上）`;
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+        const cleaned = text.replace(/```json|```/g, '').trim();
+        const parsed = JSON.parse(cleaned);
 
-        flipState.mismatchCountdown = setInterval(() => {
-          remainSec--;
-          if (remainSec > 0) {
-            fb.textContent = `❌ 配對錯誤！剩餘 ${flipState.lives} 條生命（${remainSec} 秒後自動蓋上，或按一下立即蓋上）`;
-          }
-        }, 1000);
+        const t = Math.max(0, parseInt(parsed.target, 10) || 0);
+        const g = Math.max(0, parseInt(parsed.good, 10) || 0);
+        const m = Math.max(0, parseInt(parsed.miss, 10) || 0);
 
-        flipState.mismatchTimer = setTimeout(coverMismatchedCards, 20000);
+        document.getElementById('inputTarget').value = t;
+        document.getElementById('inputGood').value = g;
+        document.getElementById('inputMiss').value = m;
+        updateLiveSummary();
+
+        resultBox.innerHTML = `
+          <div class="font-bold">✅ AI 初判完成（已自動填入下方計數器）：</div>
+          <div>命中目標 ◎ <b>${t}</b> ｜ 界內 ○ <b>${g}</b> ｜ 落網／界外 ✕ <b>${m}</b></div>
+          <div class="text-indigo-700 mt-1">${parsed.summary || '請目測覆核一次，可用 +1 / -1 微調後再按 Save。'}</div>
+          <div class="text-[10px] text-slate-400 mt-1">※ 雲端暫存檔案會在 48 小時後由 Google 自動刪除。</div>
+        `;
+        showToast('AI 判別完成，已填入數字！', '🤖');
+      } catch (err) {
+        console.error(err);
+        resultBox.innerHTML = `<span class="text-red-600 font-bold">❌ 分析失敗：</span>${err.message || '請檢查 API Key 或 VPN 網路連線'}`;
+        showToast('AI 分析失敗', '❌');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✨ 開始 AI 判別';
       }
     }
-  }
 
-  // ===== 結算與上傳 =====
-  function getModeName(mode) {
-    const map = {
-      exam: "科舉闖關", match: "字詞配對", flip: "水墨翻牌",
-      speed: "限時疾答", grid: "詞海尋蹤", streak: "連擊擂台", cloze: "詩句填空"
-    };
-    return map[mode] || mode;
-  }
-
-  function finishGame() {
-    clearInterval(state.timer);
-    clearTimeout(flipState.mismatchTimer);
-    clearInterval(flipState.mismatchCountdown);
-    showScreen("resultScreen");
-    document.getElementById("finalTitleBadge").textContent = state.highestTitle;
-    document.getElementById("finalStudentInfo").textContent = `${state.className} (${state.studentId}) ${state.studentName}｜${getModeName(state.mode)}・${state.topicLabel}`;
-    document.getElementById("finalEmailInfo").textContent = `帳號：${state.email}`;
-
-    document.getElementById("finalTotalScore").textContent = `總分：${state.totalScore} / 100 分`;
-    document.getElementById("examScoreTable").style.display = "table";
-
-    document.getElementById("resL1").textContent = state.levelScores[0];
-    document.getElementById("resL2").textContent = state.levelScores[1];
-    document.getElementById("resL3").textContent = state.levelScores[2];
-    document.getElementById("resL4").textContent = state.levelScores[3];
-    document.getElementById("resCorrect").textContent = `${state.totalCorrect} 題`;
-
-    const wrongSec = document.getElementById("wrongSection");
-    const wrongList = document.getElementById("wrongList");
-    if (state.wrongItems.length > 0) {
-      wrongSec.style.display = "block";
-      wrongList.innerHTML = state.wrongItems.map(item =>
-        `<div class="wrong-item"><strong>[${item.reason}]</strong> ${item.q}<br><span style="color:var(--jade);">正確語譯：${item.a}</span></div>`
-      ).join("");
-    } else {
-      wrongSec.style.display = "none";
+    // =========================================
+    // STORAGE & GOOGLE SHEET SYNC
+    // =========================================
+    function loadLocalRecords() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) { records = parsed; return; }
+        }
+      } catch (e) {}
+      records = [];
     }
 
-    const resyncBtn = document.getElementById("resyncScoreBtn");
-    if (resyncBtn) {
-      resyncBtn.disabled = false;
-      resyncBtn.textContent = "🔄 重新同步成績";
-    }
-    uploadScore(false);
-  }
-
-  let hasUploaded = false;
-  let isUploading = false;
-
-  async function uploadScore(isManual = false) {
-    const statusEl = document.getElementById("uploadStatus");
-    const btnEl = document.getElementById("resyncScoreBtn");
-
-    // 防重複登分鎖：正在上傳中，或本局已成功自動上傳過，就不再重複送出
-    if (isUploading) return;
-    if (hasUploaded && !isManual) {
-      statusEl.textContent = "✅ 本局成績已完成同步（已防重複登分）";
-      statusEl.style.color = "#1a543b";
-      return;
+    function saveLocalRecords() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); } catch (e) {}
     }
 
-    isUploading = true;
-    if (btnEl) btnEl.disabled = true;
-    statusEl.textContent = "⏳ 正在同步成績至老師試算表...";
-    statusEl.style.color = "var(--ink)";
+    async function fetchFromGoogleSheet() {
+      if (!GOOGLE_SCRIPT_URL) { setSyncStatus('local', '● 未設定雲端網址'); return; }
+      setSyncStatus('syncing', '↻ 同步中...');
+      try {
+        const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'GET' });
+        const data = await res.json();
+        if (data && data.status === 'ok' && Array.isArray(data.records)) {
+          records = data.records;
+          saveLocalRecords();
+          setSyncStatus('ok', '● 已同步雲端');
+          renderSelectors();
+          updateSaveButtonState();
+          if (!document.getElementById('tab-stats').classList.contains('hidden')) renderStatsDashboard();
+          if (!document.getElementById('tab-history').classList.contains('hidden')) renderHistory();
+          showToast('已從 Google Sheet 同步最新紀錄！', '☁️');
+        } else {
+          setSyncStatus('err', '● 同步失敗');
+        }
+      } catch (err) {
+        console.error(err);
+        setSyncStatus('err', '● 離線模式');
+      }
+    }
 
-    const payload = {
-      email: state.email,
-      className: state.className,
-      studentId: state.studentId,
-      studentName: state.studentName,
-      topic: `${getModeName(state.mode)}・${state.topicLabel}`,
-      levelReached: state.levelReached,
-      title: state.highestTitle,
-      l1Score: state.levelScores[0],
-      l2Score: state.levelScores[1],
-      l3Score: state.levelScores[2],
-      l4Score: state.levelScores[3],
-      totalScore: state.totalScore,
-      totalCorrect: state.totalCorrect,
-      status: state.status
-    };
+    async function postToGoogleSheet(payload) {
+      if (!GOOGLE_SCRIPT_URL) return;
+      setSyncStatus('syncing', '↻ 上傳中...');
+      try {
+        await fetch(GOOGLE_SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        setSyncStatus('ok', '● 已同步雲端');
+      } catch (err) {
+        console.error(err);
+        setSyncStatus('err', '● 暫存本機');
+      }
+    }
 
-    try {
-      await fetch(SCORE_API_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload)
+    function calcStats(t, g, m) {
+      const total = t + g + m;
+      const inRate = total > 0 ? Math.round(((t + g) / total) * 100) : 0;
+      const targetRate = total > 0 ? Math.round((t / total) * 100) : 0;
+      return { total, inRate, targetRate };
+    }
+
+    function getCompletedSetsForDate(shotTypeId, dateStr) {
+      return records.filter(r => r.date === dateStr && r.shotType === shotTypeId).length;
+    }
+
+    // =========================================
+    // UI RENDERING
+    // =========================================
+    function renderSelectors() {
+      const currentDate = document.getElementById('logDate').value || getTodayISO();
+      const currentDone = getCompletedSetsForDate(selectedShotType, currentDate);
+      if (currentDone >= MAX_SETS_PER_DAY) {
+        const nextAvailable = SHOT_TYPES.find(st => getCompletedSetsForDate(st.id, currentDate) < MAX_SETS_PER_DAY);
+        if (nextAvailable) selectedShotType = nextAvailable.id;
+      }
+
+      const shotContainer = document.getElementById('shotTypePills');
+      shotContainer.innerHTML = SHOT_TYPES.map(st => {
+        const done = getCompletedSetsForDate(st.id, currentDate);
+        const remaining = Math.max(0, MAX_SETS_PER_DAY - done);
+        const isCompleted = remaining === 0;
+        const active = st.id === selectedShotType && !isCompleted;
+
+        const btnClass = isCompleted
+          ? 'bg-slate-200/80 border-slate-300 text-slate-400 cursor-not-allowed opacity-70'
+          : active
+            ? 'bg-court-600 border-court-600 text-white shadow-md shadow-court-600/20'
+            : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-court-400';
+
+        const badgeClass = isCompleted
+          ? 'bg-slate-300 text-slate-600'
+          : active
+            ? 'bg-white/20 text-white'
+            : 'bg-court-100 text-court-800';
+
+        return `
+          <button type="button" data-shot="${st.id}" ${isCompleted ? 'disabled' : ''}
+            class="shot-pill tap-card text-left px-3.5 py-3 rounded-2xl border-2 transition flex flex-col justify-between gap-1.5 ${btnClass}">
+            <div>
+              <div class="font-bold text-sm leading-tight">${st.id}</div>
+              <div class="text-[11px] mt-0.5 zh-hint ${isCompleted ? 'text-slate-400' : active ? 'text-court-100' : 'text-slate-500'}">${st.zh}</div>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-bold ${badgeClass}">
+                ${isCompleted ? '✓ 今日已完成 (6/6 組)' : `剩餘 ${remaining} / ${MAX_SETS_PER_DAY} 組`}
+              </span>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      shotContainer.querySelectorAll('.shot-pill:not(:disabled)').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedShotType = btn.dataset.shot;
+          renderSelectors();
+          updateSaveButtonState();
+        });
       });
-      hasUploaded = true;
-      statusEl.textContent = "✅ 成績已成功傳送至老師的 Google Sheet！";
-      statusEl.style.color = "#1a543b";
-      if (btnEl) btnEl.textContent = "✅ 已自動同步";
-    } catch (err) {
-      statusEl.textContent = "❌ 同步失敗，請點擊「重新同步成績」或下載 CSV。";
-      statusEl.style.color = "var(--red)";
-      if (btnEl) {
-        btnEl.disabled = false;
-        btnEl.textContent = "🔄 重新同步成績";
+
+      const drillContainer = document.getElementById('drillPills');
+      drillContainer.innerHTML = DRILLS.map(d => {
+        const active = d.id === selectedDrill;
+        return `
+          <button type="button" data-drill="${d.id}"
+            class="drill-pill tap-card text-left px-3.5 py-2.5 rounded-2xl border-2 transition flex flex-col justify-center ${
+              active
+                ? 'bg-slate-900 border-slate-900 text-white shadow-md'
+                : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-400'
+            }">
+            <span class="font-bold text-xs sm:text-sm leading-tight">${d.id}</span>
+            <span class="text-[11px] mt-0.5 zh-hint ${active ? 'text-slate-300' : 'text-slate-400'}">${d.zh}</span>
+          </button>
+        `;
+      }).join('');
+
+      drillContainer.querySelectorAll('.drill-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedDrill = btn.dataset.drill;
+          renderSelectors();
+        });
+      });
+
+      const filterDrill = document.getElementById('filterDrill');
+      if (filterDrill.options.length === 1) {
+        DRILLS.forEach(d => {
+          const opt = document.createElement('option');
+          opt.value = d.id;
+          opt.textContent = d.id;
+          filterDrill.appendChild(opt);
+        });
       }
-    } finally {
-      isUploading = false;
+
+      applyLanguageHints();
+      updateSaveButtonState();
     }
-  }
 
-  function downloadCSV() {
-    const headers = ["提交時間","電郵","班別","學號","姓名","挑戰內容","最高關卡/模式","稱號","第一關","第二關","第三關","第四關","總分","答對總數","狀態"];
-    const row = [
-      new Date().toLocaleString("zh-HK"), state.email,
-      state.className, state.studentId, state.studentName, `${getModeName(state.mode)}・${state.topicLabel}`,
-      state.levelReached, state.highestTitle,
-      state.levelScores[0], state.levelScores[1], state.levelScores[2], state.levelScores[3],
-      state.totalScore, state.totalCorrect, state.status
-    ];
-    const csv = "\uFEFF" + headers.join(",") + "\n" + row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `語譯成績_${state.className}_${state.studentId}_${state.studentName}.csv`;
-    a.click();
-  }
-
-
-  // ===== 積分榜（每項小遊戲前五名） =====
-  const GAME_MODES_META = [
-    { key: "科舉闖關", icon: "📜", title: "科舉闖關" },
-    { key: "字詞配對", icon: "🔗", title: "字詞配對" },
-    { key: "水墨翻牌", icon: "🂠", title: "水墨翻牌" },
-    { key: "限時疾答", icon: "⚡", title: "限時疾答" },
-    { key: "詞海尋蹤", icon: "🔍", title: "詞海尋蹤" },
-    { key: "連擊擂台", icon: "🔥", title: "連擊擂台" },
-    { key: "詩句填空", icon: "✍️", title: "詩句填空" }
-  ];
-
-
-  // ===== 主目錄上方走馬燈積分榜 =====
-  async function loadLeaderboardMarquee() {
-    try {
-      const res = await fetch(SCORE_API_URL + "?action=leaderboard");
-      const data = await res.json();
-      if (data && data.status === "ok" && data.leaderboard) {
-        renderLeaderboardMarquee(data.leaderboard);
-      }
-    } catch (e) {
-      // 靜默失敗，不影響主目錄操作
-    }
-  }
-
-  function renderLeaderboardMarquee(lbData) {
-    const wrap = document.getElementById("lbMarquee");
-    const track = document.getElementById("lbMarqueeTrack");
-    const items = [];
-    GAME_MODES_META.forEach(m => {
-      const rows = Array.isArray(lbData[m.key]) ? lbData[m.key] : [];
-      if (rows.length > 0) {
-        const medals = ["🥇", "🥈", "🥉", "4.", "5."];
-        const summary = rows.slice(0, 5).map((r, i) => {
-          const name = `${r.className ? r.className + " " : ""}${r.studentName || "同學"}`;
-          return `${medals[i]} ${name} <span class="m-score">${r.totalScore}分</span>`;
-        }).join("　");
-        items.push(`<span class="lb-marquee-item">${m.icon} <span class="m-mode">${m.title}</span>：${summary}</span>`);
-      }
-    });
-    if (items.length === 0) {
-      wrap.style.display = "none";
-      return;
-    }
-    const content = items.join("");
-    // 複製兩份達成無縫循環滾動
-    track.innerHTML = content + content;
-    wrap.style.display = "flex";
-  }
-
-  function openLeaderboard() {
-    clearInterval(state.timer);
-    clearTimeout(flipState.mismatchTimer);
-    clearInterval(flipState.mismatchCountdown);
-    showScreen("leaderboardScreen");
-    loadLeaderboard(false);
-  }
-
-  async function loadLeaderboard(forceRefresh = false) {
-    const statusEl = document.getElementById("lbStatus");
-    const gridEl = document.getElementById("lbGrid");
-    statusEl.textContent = "⏳ 正在從試算表讀取各遊戲前五名...";
-    statusEl.style.color = "var(--jade)";
-
-    try {
-      const res = await fetch(SCORE_API_URL + "?action=leaderboard" + (forceRefresh ? "&t=" + Date.now() : ""));
-      const data = await res.json();
-      if (data && data.status === "ok" && data.leaderboard) {
-        renderLeaderboardCards(data.leaderboard);
-        renderLeaderboardMarquee(data.leaderboard);
-        statusEl.textContent = "✅ 已更新最新金榜（每項遊戲顯示最高分前五名）";
-        statusEl.style.color = "#1a543b";
+    function updateSaveButtonState() {
+      const currentDate = document.getElementById('logDate').value || getTodayISO();
+      const done = getCompletedSetsForDate(selectedShotType, currentDate);
+      const btn = document.getElementById('saveSetBtn');
+      const txt = document.getElementById('saveSetBtnText');
+      if (done >= MAX_SETS_PER_DAY) {
+        btn.disabled = true;
+        txt.textContent = '今日所有項目皆已完成 (6/6 組)';
       } else {
-        throw new Error("尚未更新 Apps Script doGet()");
+        btn.disabled = false;
+        txt.textContent = `Save Set (${done + 1}/${MAX_SETS_PER_DAY}) · 儲存本組`;
       }
-    } catch (e) {
-      gridEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:20px 12px; background:#fff; border:1.5px dashed var(--border); border-radius:10px; font-size:13px; color:var(--ink-light); line-height:1.8;">
-        目前尚未偵測到登分表試算表的積分榜介面。<br>
-        請老師將 <strong>ScoreAPI 的 <code>doGet()</code> 程式碼</strong>貼入「成績表 Google Sheet」的 Apps Script 並部署為「新版本」，即可即時顯示每項小遊戲前五名！
-      </div>`;
-      statusEl.textContent = "⚠️ 尚未啟用雲端積分榜讀取功能";
-      statusEl.style.color = "var(--red)";
     }
-  }
 
-  function renderLeaderboardCards(lbData) {
-    const gridEl = document.getElementById("lbGrid");
-    gridEl.innerHTML = "";
-    GAME_MODES_META.forEach(m => {
-      const rows = Array.isArray(lbData[m.key]) ? lbData[m.key] : [];
-      const card = document.createElement("div");
-      card.className = "lb-card";
-      let listHtml = "";
-      if (rows.length === 0) {
-        listHtml = `<div class="lb-empty">暫無上榜紀錄，快來搶頭香！</div>`;
-      } else {
-        listHtml = `<ul class="lb-list">` + rows.slice(0, 5).map((r, i) => {
-          const rankClass = i === 0 ? "r1" : (i === 1 ? "r2" : (i === 2 ? "r3" : ""));
-          const displayName = `${r.className ? r.className + " " : ""}${r.studentName || "同學"}`;
-          return `<li class="lb-item">
-            <span class="lb-rank ${rankClass}">${i + 1}</span>
-            <span class="lb-name" title="${displayName}">${displayName}</span>
-            <span class="lb-score">${r.totalScore} 分</span>
-          </li>`;
-        }).join("") + `</ul>`;
+    function applyLanguageHints() {
+      document.querySelectorAll('.zh-hint').forEach(el => el.classList.toggle('hidden', !showZhHints));
+      document.getElementById('langBadge').textContent = showZhHints ? 'EN / 中' : 'EN Only';
+      document.getElementById('headerSubtitle').textContent = showZhHints ? 'FH / BH / Serve · 正／反手／開波' : 'FH / BH / Serve';
+    }
+
+    function getCounters() {
+      return {
+        target: Math.max(0, parseInt(document.getElementById('inputTarget').value || '0', 10) || 0),
+        good: Math.max(0, parseInt(document.getElementById('inputGood').value || '0', 10) || 0),
+        miss: Math.max(0, parseInt(document.getElementById('inputMiss').value || '0', 10) || 0),
+      };
+    }
+
+    function updateLiveSummary() {
+      const c = getCounters();
+      const s = calcStats(c.target, c.good, c.miss);
+      document.getElementById('liveTotal').innerHTML = `${s.total}<span class="text-base sm:text-xl font-bold text-court-200">/${SHOTS_PER_SET}</span>`;
+      document.getElementById('liveInPct').textContent = `${s.inRate}%`;
+      document.getElementById('liveTargetPct').textContent = `${s.targetRate}%`;
+    }
+
+    function resetCounters() {
+      document.getElementById('inputTarget').value = 0;
+      document.getElementById('inputGood').value = 0;
+      document.getElementById('inputMiss').value = 0;
+      updateLiveSummary();
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = `nav-btn px-4 py-2 rounded-xl text-sm font-bold transition flex items-center gap-1.5 ${
+          active ? 'bg-white text-court-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+        }`;
+      });
+
+      document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = `nav-btn-mobile flex flex-col items-center justify-center py-2 rounded-2xl text-xs font-bold transition ${
+          active ? 'bg-court-50 text-court-700' : 'text-slate-500 hover:text-slate-800'
+        }`;
+      });
+
+      if (tabName === 'stats') renderStatsDashboard();
+      else if (tabName === 'history') renderHistory();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function getFilteredRecords() {
+      const from = document.getElementById('filterFrom').value;
+      const to = document.getElementById('filterTo').value;
+      const drill = document.getElementById('filterDrill').value;
+      return records.filter(r => {
+        if (from && r.date < from) return false;
+        if (to && r.date > to) return false;
+        if (drill !== 'ALL' && r.drill !== drill) return false;
+        return true;
+      });
+    }
+
+    function renderStatsDashboard() {
+      const filtered = getFilteredRecords();
+      const agg = {};
+      SHOT_TYPES.forEach(st => { agg[st.id] = { target: 0, good: 0, miss: 0 }; });
+      let grandT = 0, grandG = 0, grandM = 0;
+
+      filtered.forEach(r => {
+        if (!agg[r.shotType]) agg[r.shotType] = { target: 0, good: 0, miss: 0 };
+        agg[r.shotType].target += r.target || 0;
+        agg[r.shotType].good += r.good || 0;
+        agg[r.shotType].miss += r.miss || 0;
+        grandT += r.target || 0; grandG += r.good || 0; grandM += r.miss || 0;
+      });
+
+      const grandStats = calcStats(grandT, grandG, grandM);
+      document.getElementById('kpiTotal').textContent = grandStats.total;
+      document.getElementById('kpiInPct').textContent = `${grandStats.inRate}%`;
+      document.getElementById('kpiTargetPct').textContent = `${grandStats.targetRate}%`;
+
+      const tbody = document.getElementById('summaryTableBody');
+      tbody.innerHTML = SHOT_TYPES.map(st => {
+        const d = agg[st.id];
+        const s = calcStats(d.target, d.good, d.miss);
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3 px-4 font-bold text-slate-800">${st.id}</td>
+            <td class="py-3 px-2 text-center font-semibold text-emerald-800">${d.target}</td>
+            <td class="py-3 px-2 text-center font-semibold text-green-700">${d.good}</td>
+            <td class="py-3 px-2 text-center font-semibold text-red-600">${d.miss}</td>
+            <td class="py-3 px-2 text-center font-extrabold text-slate-900">${s.total}</td>
+            <td class="py-3 px-3 text-center font-black text-court-700 bg-court-50/50">${s.total > 0 ? s.inRate + '%' : ''}</td>
+            <td class="py-3 px-3 text-center font-black text-amber-700 bg-amber-50/60">${s.total > 0 ? s.targetRate + '%' : ''}</td>
+          </tr>
+        `;
+      }).join('') + `
+        <tr class="bg-slate-100/80 font-extrabold text-slate-900 border-t-2 border-slate-200">
+          <td class="py-3 px-4">TOTAL</td>
+          <td class="py-3 px-2 text-center text-emerald-900">${grandT}</td>
+          <td class="py-3 px-2 text-center text-green-800">${grandG}</td>
+          <td class="py-3 px-2 text-center text-red-700">${grandM}</td>
+          <td class="py-3 px-2 text-center">${grandStats.total}</td>
+          <td class="py-3 px-3 text-center text-court-800 bg-court-100/60">${grandStats.total > 0 ? grandStats.inRate + '%' : ''}</td>
+          <td class="py-3 px-3 text-center text-amber-800 bg-amber-100/60">${grandStats.total > 0 ? grandStats.targetRate + '%' : ''}</td>
+        </tr>
+      `;
+
+      const labels = SHOT_TYPES.map(st => st.short);
+      const targetPctArr = [], goodPctArr = [], missPctArr = [], totalInPctArr = [];
+      SHOT_TYPES.forEach(st => {
+        const d = agg[st.id];
+        const total = d.target + d.good + d.miss;
+        if (total === 0) { targetPctArr.push(0); goodPctArr.push(0); missPctArr.push(0); totalInPctArr.push(0); }
+        else {
+          targetPctArr.push(Math.round((d.target / total) * 100));
+          goodPctArr.push(Math.round((d.good / total) * 100));
+          missPctArr.push(Math.round((d.miss / total) * 100));
+          totalInPctArr.push(Math.round(((d.target + d.good) / total) * 100));
+        }
+      });
+
+      const ctxStacked = document.getElementById('stackedBarChart').getContext('2d');
+      if (stackedChartInstance) stackedChartInstance.destroy();
+      stackedChartInstance = new Chart(ctxStacked, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: '命中目標 (◎)', data: targetPctArr, backgroundColor: '#065f46', borderRadius: 4 },
+            { label: '界內 (○)', data: goodPctArr, backgroundColor: '#22c55e', borderRadius: 4 },
+            { label: '落網／界外 (✕)', data: missPctArr, backgroundColor: '#ef4444', borderRadius: 4 }
+          ]
+        },
+        options: {
+          indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+          scales: {
+            x: { stacked: true, max: 100, ticks: { callback: v => v + '%', font: { weight: '600', size: 11 } }, grid: { color: '#f1f5f9' } },
+            y: { stacked: true, ticks: { font: { weight: '700', size: 12 }, color: '#1e293b' }, grid: { display: false } }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.raw}%` } },
+            datalabels: { color: '#ffffff', font: { weight: '800', size: 11 }, formatter: val => val >= 12 ? `${val}%` : '' }
+          }
+        }
+      });
+
+      const ctxCol = document.getElementById('groupedColumnChart').getContext('2d');
+      if (columnChartInstance) columnChartInstance.destroy();
+      columnChartInstance = new Chart(ctxCol, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Total In (%)', data: totalInPctArr, backgroundColor: '#16a34a', borderRadius: 8, barPercentage: 0.78 },
+            { label: 'Target Hit (%)', data: targetPctArr, backgroundColor: '#eab308', borderRadius: 8, barPercentage: 0.78 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%', font: { weight: '600', size: 11 } }, grid: { color: '#f1f5f9' } },
+            x: { ticks: { font: { weight: '700', size: 11 }, color: '#1e293b' }, grid: { display: false } }
+          },
+          plugins: {
+            legend: { position: 'top', labels: { usePointStyle: true, font: { weight: '700', size: 12 } } },
+            tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.raw}%` } },
+            datalabels: { anchor: 'end', align: 'top', offset: -2, color: '#334155', font: { weight: '800', size: 11 }, formatter: val => val > 0 ? `${val}%` : '' }
+          }
+        }
+      });
+    }
+
+    function renderHistory() {
+      const list = document.getElementById('historyList');
+      document.getElementById('historyCount').textContent = `${records.length} saved set${records.length === 1 ? '' : 's'}`;
+
+      if (records.length === 0) {
+        list.innerHTML = `<div class="bg-white rounded-3xl p-10 text-center border border-dashed border-slate-300"><div class="text-4xl mb-2">🎾</div><p class="font-bold text-slate-700">No practice sets yet</p><p class="text-xs text-slate-500 mt-1">Go to "Log Practice" to record your first set!</p></div>`;
+        return;
       }
-      card.innerHTML = `<div class="lb-card-header">${m.icon} ${m.title} TOP 5</div>${listHtml}`;
-      gridEl.appendChild(card);
+
+      const sorted = [...records].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      list.innerHTML = sorted.map(r => {
+        const s = calcStats(r.target || 0, r.good || 0, r.miss || 0);
+        return `
+          <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm flex flex-col gap-3">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <div class="flex flex-wrap items-center gap-2 mb-1">
+                  <span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold">${r.date}</span>
+                  <span class="px-2.5 py-0.5 rounded-lg bg-court-50 text-court-700 text-xs font-bold border border-court-100">${r.drill}</span>
+                </div>
+                <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">${r.shotType}</h3>
+              </div>
+              <button data-del-id="${r.id}" class="del-btn p-2 rounded-xl text-slate-400 hover:text-red-500 hover:bg-red-50 transition" title="Delete">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7h6m-7 0a1 1 0 011-1h4a1 1 0 011 1m-7 0H4m16 0h-3"/>
+                </svg>
+              </button>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap gap-1.5 text-xs font-bold">
+                <span class="px-2.5 py-1 rounded-xl bg-emerald-800 text-white">◎ ${r.target || 0}</span>
+                <span class="px-2.5 py-1 rounded-xl bg-green-500 text-white">○ ${r.good || 0}</span>
+                <span class="px-2.5 py-1 rounded-xl bg-red-500 text-white">✕ ${r.miss || 0}</span>
+              </div>
+              <div class="flex items-center gap-2 text-xs font-extrabold">
+                <span class="px-2.5 py-1 rounded-xl bg-court-50 text-court-800 border border-court-200">In: ${s.inRate}%</span>
+                <span class="px-2.5 py-1 rounded-xl bg-amber-50 text-amber-800 border border-amber-200">Target: ${s.targetRate}%</span>
+              </div>
+            </div>
+            ${r.notes ? `<p class="text-xs text-slate-600 bg-slate-50 rounded-xl px-3 py-2 border border-slate-100">📝 ${r.notes}</p>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      list.querySelectorAll('.del-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.delId;
+          openConfirm('Delete Record', 'Remove this practice set from your history?', async () => {
+            records = records.filter(r => r.id !== id);
+            saveLocalRecords();
+            renderHistory();
+            renderSelectors();
+            showToast('已刪除紀錄', '🗑️');
+            await postToGoogleSheet({ action: 'delete', id });
+          });
+        });
+      });
+    }
+
+    function exportToCsv() {
+      if (records.length === 0) { showToast('No records to export', '⚠️'); return; }
+      const headers = ['Date', 'Shot Type', 'Drill / Ball Speed', '命中目標 (◎)', '界內 (○)', '落網／界外 (✕)', 'Total Shots', 'Total In (%)', 'Target Hit (%)', 'Notes'];
+      const rows = records.map(r => {
+        const s = calcStats(r.target || 0, r.good || 0, r.miss || 0);
+        const safeNotes = `"${(r.notes || '').replace(/"/g, '""')}"`;
+        return [r.date, `"${r.shotType}"`, `"${r.drill}"`, r.target || 0, r.good || 0, r.miss || 0, s.total, `${s.inRate}%`, `${s.targetRate}%`, safeNotes].join(',');
+      });
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `tennis_practice_log_${getTodayISO()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('CSV exported!', '⬇️');
+    }
+
+    // =========================================
+    // INIT & EVENTS
+    // =========================================
+    document.addEventListener('DOMContentLoaded', () => {
+      loadLocalRecords();
+      updateAiKeyBadge();
+
+      const today = getTodayISO();
+      document.getElementById('logDate').value = today;
+      document.getElementById('filterFrom').value = today.slice(0, 8) + '01';
+      document.getElementById('filterTo').value = today;
+
+      renderSelectors();
+      updateLiveSummary();
+      switchTab('log');
+      fetchFromGoogleSheet();
+
+      // AI Key Modal events
+      document.getElementById('openAiKeyBtn').addEventListener('click', () => {
+        document.getElementById('aiKeyInput').value = getAiKey();
+        const m = document.getElementById('aiKeyModal');
+        m.classList.remove('hidden'); m.classList.add('flex');
+      });
+      document.getElementById('aiKeyCancel').addEventListener('click', () => {
+        const m = document.getElementById('aiKeyModal');
+        m.classList.add('hidden'); m.classList.remove('flex');
+      });
+      document.getElementById('aiKeyClear').addEventListener('click', () => {
+        localStorage.removeItem(AI_KEY_STORAGE);
+        document.getElementById('aiKeyInput').value = '';
+        updateAiKeyBadge();
+        showToast('已清除 API Key', '🗑️');
+      });
+      document.getElementById('aiKeySave').addEventListener('click', () => {
+        const val = document.getElementById('aiKeyInput').value.trim();
+        if (val) localStorage.setItem(AI_KEY_STORAGE, val);
+        else localStorage.removeItem(AI_KEY_STORAGE);
+        updateAiKeyBadge();
+        const m = document.getElementById('aiKeyModal');
+        m.classList.add('hidden'); m.classList.remove('flex');
+        showToast(val ? '已儲存 Gemini API Key！' : '已移除 API Key', '🔑');
+      });
+
+      // AI Video Upload & Preview
+      document.getElementById('aiVideoInput').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        selectedVideoFile = file;
+        const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
+        document.getElementById('aiVideoLabel').textContent = `🎬 ${file.name} (${sizeMB} MB)`;
+        if (videoObjectUrl) URL.revokeObjectURL(videoObjectUrl);
+        videoObjectUrl = URL.createObjectURL(file);
+        document.getElementById('aiVideoPreview').src = videoObjectUrl;
+        document.getElementById('aiVideoPreviewWrap').classList.remove('hidden');
+        document.getElementById('aiResultBox').classList.add('hidden');
+        document.getElementById('aiAnalyzeBtn').disabled = false;
+      });
+      document.getElementById('aiAnalyzeBtn').addEventListener('click', analyzeVideoWithGemini);
+
+      document.querySelectorAll('.nav-btn, .nav-btn-mobile').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+      document.getElementById('syncBtn').addEventListener('click', fetchFromGoogleSheet);
+      document.getElementById('langToggle').addEventListener('click', () => { showZhHints = !showZhHints; applyLanguageHints(); });
+      document.getElementById('logDate').addEventListener('change', renderSelectors);
+
+      document.querySelectorAll('.counter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const map = { target: 'inputTarget', good: 'inputGood', miss: 'inputMiss' };
+          const input = document.getElementById(map[btn.dataset.counter]);
+          const delta = parseInt(btn.dataset.delta, 10);
+          input.value = Math.max(0, (parseInt(input.value || '0', 10) || 0) + delta);
+          updateLiveSummary();
+          const c = getCounters();
+          if (delta > 0 && c.target + c.good + c.miss === SHOTS_PER_SET) {
+            showToast('本組已滿 10 球！可以按 Save Set 儲存 🎉', '🎯');
+          }
+        });
+      });
+
+      ['inputTarget', 'inputGood', 'inputMiss'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateLiveSummary);
+      });
+
+      document.getElementById('resetCountersBtn').addEventListener('click', () => {
+        resetCounters();
+        showToast('Counters reset to 0', '↺');
+      });
+
+      document.getElementById('saveSetBtn').addEventListener('click', async () => {
+        const currentDate = document.getElementById('logDate').value || getTodayISO();
+        if (getCompletedSetsForDate(selectedShotType, currentDate) >= MAX_SETS_PER_DAY) {
+          showToast('此項目今日已達成 6 組！', '⚠️'); return;
+        }
+        const c = getCounters();
+        const total = c.target + c.good + c.miss;
+        if (total === 0) { showToast('請先按 +1 紀錄至少 1 球！', '⚠️'); return; }
+        const entry = {
+          id: 'rec-' + Date.now(),
+          date: currentDate,
+          shotType: selectedShotType,
+          drill: selectedDrill,
+          target: c.target,
+          good: c.good,
+          miss: c.miss,
+          notes: document.getElementById('logNotes').value.trim()
+        };
+        records.unshift(entry);
+        saveLocalRecords();
+        const fFrom = document.getElementById('filterFrom');
+        const fTo = document.getElementById('filterTo');
+        if (entry.date < fFrom.value) fFrom.value = entry.date;
+        if (entry.date > fTo.value) fTo.value = entry.date;
+        resetCounters();
+        document.getElementById('logNotes').value = '';
+        renderSelectors();
+        showToast(`已儲存第 ${getCompletedSetsForDate(entry.shotType, entry.date)} 組 (${total} 球)！`, '💾');
+        await postToGoogleSheet({ action: 'add', record: entry });
+      });
+
+      ['filterFrom', 'filterTo', 'filterDrill'].forEach(id => {
+        document.getElementById(id).addEventListener('change', renderStatsDashboard);
+      });
+
+      document.getElementById('exportCsvBtn').addEventListener('click', exportToCsv);
+      document.getElementById('clearAllBtn').addEventListener('click', () => {
+        if (records.length === 0) return;
+        openConfirm('Clear All History', '確定要刪除所有紀錄嗎？此動作無法復原。', async () => {
+          records = [];
+          saveLocalRecords();
+          renderHistory();
+          renderSelectors();
+          showToast('已清除所有紀錄', '🗑️');
+          await postToGoogleSheet({ action: 'clear' });
+        });
+      });
+
+      document.getElementById('confirmCancel').addEventListener('click', closeConfirm);
+      document.getElementById('confirmOk').addEventListener('click', () => {
+        if (confirmCallback) confirmCallback();
+        closeConfirm();
+      });
     });
-  }
-
-  function backToStart() {
-    clearInterval(state.timer);
-    clearTimeout(flipState.mismatchTimer);
-    clearInterval(flipState.mismatchCountdown);
-    showScreen("startScreen");
-  }
-
-  window.addEventListener("DOMContentLoaded", () => {
-    loadSavedUser();
-    loadQuestionsFromSheet();
-    loadLeaderboardMarquee();
-  });
-</script>
+  </script>
 </body>
 </html>
